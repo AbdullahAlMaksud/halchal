@@ -2,12 +2,25 @@ import type { Metadata } from "next";
 import "leaflet/dist/leaflet.css";
 import "react-day-picker/style.css";
 import "@fontsource-variable/noto-sans-bengali";
+import "./theme.css";
 import "./styles.css";
 import "./archive.css";
+import "./components.css";
+const title = "হালচাল - দেশ ও বিশ্বের দৈনিক আর্কাইভ";
+const description =
+  "তারিখ ধরে দেশ ও বিশ্বের সংবাদ, বাজারদর, ঘটনার প্রভাব ও আবহাওয়ার প্রকাশিত দৈনিক আর্কাইভ।";
 export const metadata: Metadata = {
-  title: "হালচাল | দেশ ও বিশ্বের দৈনিক আর্কাইভ",
-  description:
-    "তারিখ ধরে দেশ ও বিশ্বের সংবাদ, বাজারদর, ঘটনার প্রভাব ও আবহাওয়ার প্রকাশিত দৈনিক আর্কাইভ।",
+  title,
+  description,
+  metadataBase: new URL("https://halchal.abdullahalmaksud.com"),
+  openGraph: {
+    title,
+    description,
+    siteName: "হালচাল",
+    locale: "bn_BD",
+    type: "website",
+  },
+  twitter: { card: "summary", title, description },
   icons: {
     icon: [{ url: "/halchal.svg", type: "image/svg+xml", sizes: "any" }],
   },

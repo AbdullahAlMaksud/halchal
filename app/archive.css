@@ -2,25 +2,13 @@
   font-size: 24px;
   font-weight: 750;
 }
-.area-select {
-  position: relative;
-}
-.area-select svg {
-  position: absolute;
-  left: 8px;
-  width: 16px;
-  color: var(--accent);
-  pointer-events: none;
-}
-.area-select select {
-  border: 1px solid var(--border);
-  padding: 5px 5px 5px 28px;
-  width: 113px;
-  font-size: 14px;
+.area-select [data-slot="select-trigger"] {
+  gap: 5px;
+  padding-inline: 8px;
 }
 .tally {
   gap: 13px;
-  color: #52635d;
+  color: #58554f;
   font-size: 14px;
   margin-top: 6px;
 }
@@ -39,7 +27,7 @@
 }
 .tally button b {
   background: #e9f4ef;
-  border-radius: 6px;
+  border-radius: 0;
   padding: 0 6px;
 }
 .tally button svg,
@@ -60,15 +48,15 @@
 .chips button {
   font-size: 13px;
   gap: 5px;
-  border-radius: 18px;
+  border-radius: 0;
   padding: 5px 10px;
   border: 1px solid var(--border);
   min-height: 33px;
 }
-.chips button[aria-pressed="true"] {
-  border-color: #114b41;
+.chips button[data-state="on"] {
+  border-color: var(--ink);
 }
-.chips button[aria-pressed="true"] i {
+.chips button[data-state="on"] i {
   box-shadow: 0 0 0 1px #fff;
 }
 .chips i {
@@ -97,7 +85,7 @@
   color: #455952;
   padding: 12px 14px;
   margin-top: 16px;
-  border-radius: 10px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -138,7 +126,7 @@
 .market-news,
 .story-title {
   font: 700 19px/1.5 var(--serif);
-  color: #18221f;
+  color: var(--ink);
 }
 .recent small,
 .story small,
@@ -151,11 +139,12 @@
   color: var(--accent);
   font-weight: 550;
 }
-.story summary {
-  list-style: none;
-}
-.story summary::-webkit-details-marker {
-  display: none;
+.story-trigger {
+  width: 100%;
+  display: block;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
 }
 .story-title {
   margin: 8px 0;
@@ -175,21 +164,16 @@
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  color: #53615e;
+  color: #58554f;
   font-size: 13px;
 }
-.kicker b {
-  background: var(--soft);
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-weight: 600;
-}
+
 .kicker strong {
   color: #903b21;
 }
 .deck {
   font-size: 15px;
-  color: #4a5956;
+  color: #494743;
   line-height: 1.72;
 }
 .story small {
@@ -203,12 +187,12 @@
 .more:after {
   content: " ＋";
 }
-.story[open] .more:after {
+.story[data-state="open"] .more:after {
   content: " −";
 }
 .evidence {
   background: var(--soft);
-  border-radius: 10px;
+  border-radius: 0;
   margin-top: 10px;
   padding: 14px;
   font-size: 14px;
@@ -249,11 +233,7 @@
   gap: 6px;
   align-items: center;
 }
-.refine input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
-}
+
 .report-link a {
   margin-top: 6px;
   text-decoration: none;
@@ -265,7 +245,7 @@
 }
 .archive-section > button,
 .manual-run button,
-.operator form button {
+.operator form button[type="submit"] {
   background: var(--accent);
   color: white;
   margin-top: 14px;
@@ -309,7 +289,7 @@
   justify-items: start;
   align-items: center;
   text-align: left;
-  background: #f3f7f6;
+  background: var(--soft);
   padding: 16px;
   white-space: normal;
 }
@@ -354,7 +334,7 @@
   display: flex;
   height: 12px;
   background: #f2f4f2;
-  border-radius: 5px;
+  border-radius: 0;
   overflow: hidden;
 }
 .graph-bars b {
@@ -376,9 +356,7 @@
 .source-header h2 {
   font-size: 18px;
 }
-.impact-chart button,
-.score-guide summary,
-.operator summary {
+[data-slot="collapsible-trigger"]:not(.story-trigger) {
   color: var(--accent);
   font-weight: 600;
 }
@@ -389,7 +367,7 @@
 .publishers > li {
   background: var(--soft);
   padding: 12px;
-  border-radius: 9px;
+  border-radius: 0;
 }
 .publisher-name {
   font-weight: 650;
@@ -445,19 +423,16 @@
   .quiet span {
     flex: 1;
   }
-  .area-select select {
+  .area-select [data-slot="select-trigger"] {
     max-width: 105px;
-  }
-  .impact-chart-head h3 {
-    font-size: 16px;
   }
 }
 .add-link {
   margin: 0 0 14px;
   padding: 12px 14px;
-  background: #edf6f2;
+  background: var(--soft);
   border: 0;
-  border-radius: 10px;
+  border-radius: 0;
 }
 .add-link label,
 .add-link input {

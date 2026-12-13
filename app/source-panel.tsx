@@ -1,3 +1,4 @@
+import { Button } from "./ui/button";
 import publishers from "../lib/publishers.json";
 import pilot from "../lib/pilot-source-check.json";
 import { bn, clock, dayTitle, type Log } from "../lib/atlas";
@@ -89,9 +90,9 @@ export default function SourcePanel({
                 </div>
               )}
               {(originals.length > 0 || linked.size > 0) && (
-                <button className="source-open" onClick={() => select(p.name)}>
+                <Button className="source-open" onClick={() => select(p.name)}>
                   প্রতিবেদন দেখুন ({bn(originals.length || linked.size)})
-                </button>
+                </Button>
               )}
             </li>
           );

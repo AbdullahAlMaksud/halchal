@@ -12,15 +12,18 @@
 }
 
 :root {
-  --ink: #192b2a;
-  --muted: #62716e;
-  --soft: #f3f6f4;
-  --border: #dde5e1;
-  --accent: #0b6656;
-  --rose: #da3955;
+  --paper: #fcfbf8;
+  --ink: #1a1917;
+  --muted: #62605c;
+  --soft: #f4f3f0;
+  --border: #d4d1c9;
+  --accent: #292824;
+  --rose: #b5231d;
   --side: clamp(414px, 38.5vw, 620px);
   --pad: clamp(18px, 2vw, 36px);
-  --ui: "Noto Sans Bengali Variable", "Inter Atlas", sans-serif;
+  --ui:
+    "Noto Serif Bengali", "Noto Sans Bengali Variable", "Inter Atlas",
+    sans-serif;
   --serif: "Noto Serif Bengali", serif;
 }
 * {
@@ -62,47 +65,29 @@ a {
   text-underline-offset: 4px;
 }
 button,
-input,
-select {
-  font: inherit;
-  color: inherit;
-  border: 1px solid transparent;
-  border-radius: 9px;
-}
-button,
-select,
-summary {
-  cursor: pointer;
+input {
+  font-family: inherit;
 }
 button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 7px 11px;
-  background: none;
-  white-space: nowrap;
-  font-weight: 550;
+  cursor: pointer;
 }
-button:hover:not(:disabled) {
+:where(button[data-slot="button"]) {
+  font-size: inherit;
+  font-weight: 550;
+  color: inherit;
+  padding: 7px 11px;
+  gap: 7px;
+  border: 1px solid transparent;
+}
+:where(button[data-slot="button"]):hover:not(:disabled) {
   background: var(--soft);
-  color: var(--accent);
+  color: var(--ink);
 }
 button:disabled {
   opacity: 0.48;
   cursor: default;
 }
-select,
-input {
-  background: #fff;
-  border-color: #cbd7d1;
-  min-width: 0;
-  max-width: 100%;
-  padding: 7px 9px;
-}
 button:focus-visible,
-summary:focus-visible,
-select:focus-visible,
 input:focus-visible,
 a:focus-visible,
 .feed:focus-visible {
@@ -116,6 +101,7 @@ svg.lucide {
   flex-shrink: 0;
 }
 .desk {
+  gap: 0;
   background: white;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -146,14 +132,14 @@ svg.lucide {
   align-items: center;
 }
 .top {
-  height: 76px;
+  height: 70px;
   border-bottom: 1px solid var(--border);
   padding: 0 var(--pad);
   gap: 2vw;
   justify-content: space-between;
   z-index: 3;
   position: relative;
-  background: white;
+  background: var(--paper);
 }
 .brand {
   padding: 0;
@@ -167,39 +153,43 @@ svg.lucide {
 }
 .navigation {
   align-self: stretch;
+  width: auto;
+  height: auto;
+  padding: 0;
   gap: clamp(8px, 1.65vw, 33px);
 }
 .navigation button {
   border: 0;
+  height: auto;
   position: relative;
   align-self: stretch;
   font-size: 16px;
   font-weight: 550;
   border-radius: 0;
-  color: #576865;
+  color: var(--muted);
   padding: 0 5px;
 }
-.navigation button[aria-pressed="true"] {
+.navigation button[data-state="active"] {
   font-weight: 700;
   color: var(--accent);
 }
-.navigation button[aria-pressed="true"]:after {
+.navigation button[data-state="active"]:after {
   position: absolute;
   bottom: -1px;
   left: 0;
   right: 0;
   content: "";
   height: 3px;
-  background: var(--accent);
-  border-radius: 4px;
+  background: var(--rose);
+  border-radius: 0;
 }
 .tools {
   gap: 12px;
 }
 .toggle-map {
-  background: #ecf6f2;
-  color: #125d4c;
-  border-color: #d2e7de;
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--border);
   font-size: 14px;
 }
 .tools .login {
@@ -214,7 +204,7 @@ svg.lucide {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  background: #f4f7f6;
+  background: var(--paper);
 }
 .with-map .workspace {
   grid-template-columns: var(--side) minmax(0, 1fr);
@@ -271,7 +261,7 @@ svg.lucide {
 }
 .arrows {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 0;
 }
 .arrows button {
   padding: 5px 7px;
@@ -307,7 +297,7 @@ svg.lucide {
   border-top: 1px solid var(--border);
   padding: 10px var(--pad);
   font-size: 13px;
-  color: #546762;
+  color: #58554f;
 }
 .edition-status button {
   padding: 2px 0;
@@ -339,15 +329,13 @@ svg.lucide {
 }
 .picker {
   padding: 0;
-  border-radius: 18px;
+  border-radius: 0;
   border: 0;
   max-height: 92dvh;
   box-shadow: 0 18px 60px #00191436;
   color: var(--ink);
 }
-.picker::backdrop {
-  background: #09242155;
-}
+
 .calendar-block {
   padding: 18px;
 }
@@ -408,12 +396,10 @@ svg.lucide {
 .market-key,
 .weather-scale,
 .atlas-map .leaflet-control-zoom {
-  box-shadow:
-    0 2px 6px #1a3e3810,
-    0 6px 18px #193b3312;
+  box-shadow: none;
   background: #fff;
   border: 1px solid #132d2615;
-  border-radius: 13px;
+  border-radius: 0;
   padding: 5px;
   font-size: 14px;
 }
@@ -433,8 +419,8 @@ svg.lucide {
   padding: 7px 13px;
 }
 .switch button[aria-pressed="true"],
-.chips button[aria-pressed="true"] {
-  background: #114b41;
+.chips button[data-state="on"] {
+  background: var(--ink);
   color: white;
 }
 .reading-top .switch {
@@ -449,17 +435,20 @@ svg.lucide {
 }
 .atlas-map .leaflet-control-zoom {
   overflow: hidden;
-  box-shadow: 0 2px 12px #18383022;
+  box-shadow: none;
   border: 1px solid #18383021;
   padding: 2px;
   margin: 0 22px 95px 0;
 }
-.atlas-map .leaflet-control-zoom a {
-  font: 500 23px/36px "Inter Atlas";
-  width: 36px;
-  height: 36px;
-  border-color: var(--border);
-  color: #2a4842;
+.map-zoom {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: grid;
+  z-index: 800;
+}
+.map-zoom button + button {
+  border-top: 1px solid var(--border);
 }
 .map-foot {
   bottom: 6px;
@@ -532,7 +521,7 @@ svg.lucide {
 .dot-label span {
   background: #fff;
   color: #172d26;
-  border-radius: 12px;
+  border-radius: 0;
   box-shadow: 0 2px 6px #182f3450;
   padding: 4px 8px;
 }
@@ -550,7 +539,7 @@ svg.lucide {
   white-space: normal;
   box-shadow: 0 4px 13px #17302920;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 8px 12px;
 }
 .map-focus .top,
@@ -572,7 +561,7 @@ svg.lucide {
   transform: translate(-50%, -50%);
   background: #fff;
   padding: 10px 16px;
-  border-radius: 9px;
+  border-radius: 0;
   z-index: 3;
 }
 .toast {
@@ -585,76 +574,9 @@ svg.lucide {
 }
 .weather-ramp {
   height: 7px;
-  border-radius: 4px;
+  border-radius: 0;
   margin-block: 4px;
 }
-.impact-chart {
-  border-bottom: 1px solid #bfc5bf;
-  padding: 12px 0;
-}
-.impact-chart-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.impact-chart-head h3 {
-  margin: 0;
-  font-size: 18px;
-}
-.impact-chart-head button {
-  padding: 4px 7px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.impact-chart p,
-.impact-line figcaption {
-  margin: 5px 0;
-  font-size: 14px;
-}
-.impact-pie-view {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 8px;
-}
-.impact-pie {
-  width: 30%;
-  max-width: 92px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  flex: none;
-}
-.impact-pie-view ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 14px;
-}
-.impact-pie-view li {
-  display: grid;
-  grid-template-columns: 9px 1fr auto auto;
-  align-items: center;
-  gap: 6px;
-}
-.impact-pie-view li i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.impact-line {
-  margin: 0;
-}
-.impact-line svg {
-  width: 100%;
-  max-height: 130px;
-  display: block;
-}
-.impact-line text {
-  fill: #39413c;
-  font-size: 12px;
-}
-
 @media (min-width: 901px) {
   html,
   body {
@@ -784,7 +706,7 @@ svg.lucide {
   }
   .map-card {
     order: -1;
-    height: clamp(365px, 57svh, 560px);
+    height: clamp(275px, 40svh, 410px);
   }
   .mapbar {
     top: 10px;

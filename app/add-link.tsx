@@ -1,3 +1,11 @@
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "./ui/collapsible";
+import { Button } from "./ui/button";
 import { useState } from "react";
 import { dayTitle } from "../lib/atlas";
 import publishers from "../lib/publishers.json";
@@ -43,41 +51,45 @@ export default function AddLink({
     }
   }
   return (
-    <details className="operator add-link">
-      <summary>সংবাদ লিংক যোগ করুন</summary>
-      <form onSubmit={submit}>
-        <label>
-          মূল সংবাদের লিংক
-          <input
-            name="url"
-            type="url"
-            required
-            maxLength={2048}
-            placeholder="https://"
-          />
-        </label>
-        <label>
-          শিরোনাম
-          <input name="title" required maxLength={300} />
-        </label>
-        <label>
-          প্রকাশের তারিখ ও সময় (বাংলাদেশ)
-          <input name="publishedAt" required type="datetime-local" />
-        </label>
-        <small>
-          নির্বাচিত দিন {dayTitle(day)}। প্রকাশের দিন অনুযায়ী লিংকটি সবার জন্য উন্মুক্ত
-          হবে। ঘটনা আলাদাভাবে যাচাই হবে।
-        </small>
-        <details>
-          <summary>অনুমোদিত সংবাদমাধ্যম</summary>
-          {publishers.map((p) => p.name).join(" · ")} · জাগো নিউজ · বাংলানিউজ২৪
-          · সময় সংবাদ · কালবেলা
-        </details>
-        <button type="submit" disabled={busy}>
-          {busy ? "সংরক্ষণ হচ্ছে…" : "লিংক প্রকাশ করুন"}
-        </button>
-        <p role="status">{message}</p>
-      </form>
-    </details>
+    <Collapsible className="operator add-link">
+      <CollapsibleTrigger>সংবাদ লিংক যোগ করুন</CollapsibleTrigger>
+      <CollapsibleContent>
+        <form onSubmit={submit}>
+          <Label>
+            মূল সংবাদের লিংক
+            <Input
+              name="url"
+              type="url"
+              required
+              maxLength={2048}
+              placeholder="https://"
+            />
+          </Label>
+          <Label>
+            শিরোনাম
+            <Input name="title" required maxLength={300} />
+          </Label>
+          <Label>
+            প্রকাশের তারিখ ও সময় (বাংলাদেশ)
+            <Input name="publishedAt" required type="datetime-local" />
+          </Label>
+          <small>
+            নির্বাচিত দিন {dayTitle(day)}। প্রকাশের দিন অনুযায়ী লিংকটি সবার জন্য
+            উন্মুক্ত হবে। ঘটনা আলাদাভাবে যাচাই হবে।
+          </small>
+          <Collapsible>
+            <CollapsibleTrigger>অনুমোদিত সংবাদমাধ্যম</CollapsibleTrigger>
+            <CollapsibleContent>
+              {publishers.map((p) => p.name).join(" · ")} · জাগো নিউজ ·
+              বাংলানিউজ২৪ · সময় সংবাদ · কালবেলা
+            </CollapsibleContent>
+          </Collapsible>
+          <Button type="submit" disabled={busy}>
+            {busy ? "সংরক্ষণ হচ্ছে…" : "লিংক প্রকাশ করুন"}
+          </Button>
+          <p role="status">{message}</p>
+        </form>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

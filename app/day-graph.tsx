@@ -1,3 +1,10 @@
+import ChartFrame from "./chart-frame";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import { Button } from "./ui/button";
 import { idsOf } from "../lib/edition.js";
 import areas from "../scripts/district-index.json";
 import { impactRubric } from "../lib/impact-score.js";
@@ -16,7 +23,7 @@ export default function DayGraph({
   select,
 }: {
   select: (id: string) => void;
-  log: Log | null;
+  log: Log;
 }) {
   const districts = new Map(areas.map((f) => [f.id, f.division.toLowerCase()]));
   const rows = [
@@ -43,93 +50,88 @@ export default function DayGraph({
     ) ?? [];
   const keys = Object.keys(label) as Impact[];
   return (
-    <section className="panel day-graph" aria-labelledby="graph-title">
-      <h2 id="graph-title">সংবাদে বাংলাদেশের পরিস্থিতি</h2>
-      {!log ? (
-        <p>
-          {log
-            ? "সীমানার তথ্য লোড হচ্ছে…"
-            : "এই দিনের গ্রাফের জন্য লগ পাওয়া যায়নি।"}
-        </p>
-      ) : (
-        <>
-          <p>
-            {bn(log.events.length)}টি নথিভুক্ত ঘটনার মধ্যে {bn(scores.length)}টির
-            প্রভাবের স্কোর আছে।{" "}
-            {scores.length > 0 && (
-              <>
-                গড় স্কোর{" "}
-                <strong>
-                  {bn(scores.reduce((a, b) => a + b, 0) / scores.length)} / ১০০
-                </strong>
-                ।
-              </>
-            )}
-          </p>
-          <details className="score-guide">
-            <summary>প্রভাবের স্কোর কীভাবে পড়বেন</summary>
-            <ul>
-              {Object.values(impactRubric).map((row) => (
-                <li key={row.label}>
-                  {row.score === null ? "স্কোর নেই" : bn(row.score) + "/১০০"} ·{" "}
-                  {row.label}
-                </li>
-              ))}
-            </ul>
-            <p>দিনের গড়ে সংখ্যাগত স্কোর পাওয়া প্রতিটি ঘটনা একবার করে ধরা হয়।</p>
-          </details>
-          <figure>
-            <figcaption>বিভাগ ও জাতীয় পর্যায়ে নথিভুক্ত ঘটনার সংখ্যা</figcaption>
-            <ul className="graph-key">
-              {keys.map((k) => (
-                <li key={k}>
-                  <i style={{ background: colors[k] }} />
-                  {label[k]}
-                </li>
-              ))}
-            </ul>
-            <ul className="graph-bars">
-              {rows.map(({ id, name, events }) => {
-                const totals = counts(events);
-                const description = keys
-                  .map((k) => label[k] + " " + bn(totals[k]))
-                  .join(" · ");
-                return (
-                  <li
-                    key={name}
-                    aria-label={name + " · " + description}
-                    title={description}
-                  >
-                    <button
-                      onClick={() => select(id)}
-                      className="graph-select"
-                      aria-label={name + " · " + description}
-                    >
-                      <span>{name}</span>
-                      <span className="graph-track">
-                        {keys.map((k) => (
-                          <i
-                            key={k}
-                            style={{
-                              background: colors[k],
-                              width: (totals[k] / max) * 100 + "%",
-                            }}
-                          />
-                        ))}
-                      </span>
-                      <b>{bn(events.length)}</b>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </figure>
-          <small>
-            প্রতিটি ঘটনা একবার গণনা করা হয়েছে। শূন্য মানে ঐ দিনের লগে ঐ অঞ্চলের কোনো
-            ঘটনা নেই।
-          </small>
-        </>
-      )}
-    </section>
+    <ChartFrame
+      title="সংবাদে বাংলাদেশের পরিস্থিতি"
+      day={log.day}
+      className="day-graph"
+    >
+      <p>
+        {bn(log.events.length)}টি নথিভুক্ত ঘটনার মধ্যে {bn(scores.length)}টির
+        প্রভাবের স্কোর আছে।{" "}
+        {scores.length > 0 && (
+          <>
+            গড় স্কোর{" "}
+            <strong>
+              {bn(scores.reduce((a, b) => a + b, 0) / scores.length)} / ১০০
+            </strong>
+            ।
+          </>
+        )}
+      </p>
+      <Collapsible className="score-guide">
+        <CollapsibleTrigger>প্রভাবের স্কোর কীভাবে পড়বেন</CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul>
+            {Object.values(impactRubric).map((row) => (
+              <li key={row.label}>
+                {row.score === null ? "স্কোর নেই" : bn(row.score) + "/১০০"} ·{" "}
+                {row.label}
+              </li>
+            ))}
+          </ul>
+          <p>দিনের গড়ে সংখ্যাগত স্কোর পাওয়া প্রতিটি ঘটনা একবার করে ধরা হয়।</p>
+        </CollapsibleContent>
+      </Collapsible>
+      <figure>
+        <figcaption>বিভাগ ও জাতীয় পর্যায়ে নথিভুক্ত ঘটনার সংখ্যা</figcaption>
+        <ul className="graph-key">
+          {keys.map((k) => (
+            <li key={k}>
+              <i style={{ background: colors[k] }} />
+              {label[k]}
+            </li>
+          ))}
+        </ul>
+        <ul className="graph-bars">
+          {rows.map(({ id, name, events }) => {
+            const totals = counts(events);
+            const description = keys
+              .map((k) => label[k] + " " + bn(totals[k]))
+              .join(" · ");
+            return (
+              <li
+                key={name}
+                aria-label={name + " · " + description}
+                title={description}
+              >
+                <Button
+                  onClick={() => select(id)}
+                  className="graph-select"
+                  aria-label={name + " · " + description}
+                >
+                  <span>{name}</span>
+                  <span className="graph-track">
+                    {keys.map((k) => (
+                      <i
+                        key={k}
+                        style={{
+                          background: colors[k],
+                          width: (totals[k] / max) * 100 + "%",
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <b>{bn(events.length)}</b>
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      </figure>
+      <small>
+        একাধিক বিভাগে প্রভাব থাকলে প্রতিটি সংশ্লিষ্ট বিভাগে ঘটনাটি দেখানো হয়। মোট
+        হিসাবে একবার গণনা হয়।
+      </small>
+    </ChartFrame>
   );
 }

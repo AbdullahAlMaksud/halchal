@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "./button";
+
 import { useEffect, useRef } from "react";
 import {
   DayPicker,
@@ -16,7 +18,7 @@ function CalendarDayButton({ day, modifiers, ...props }: DayButtonProps) {
     if (modifiers.focused) ref.current?.focus();
   }, [modifiers.focused]);
   return (
-    <button
+    <Button
       {...props}
       ref={ref}
       data-date={format(day.date, "yyyy-MM-dd")}

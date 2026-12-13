@@ -1,11 +1,21 @@
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "./ui/collapsible";
+import { Choice } from "./ui/choice";
+import { Checkbox } from "./ui/checkbox";
+import { ImpactBadge, ImpactFilter } from "./impact-filter";
+import type { Impact } from "../lib/atlas";
+import { Button } from "./ui/button";
 import { useState } from "react";
 import {
   bn,
   clock,
-  colors,
   dayTitle,
   dhakaDay,
-  label,
   places,
   type Log,
   type NewsEvent,
@@ -58,6 +68,7 @@ export function RecentReports({
       {links.map((a) => (
         <a href={a.url} target="_blank" rel="noreferrer" key={a.url}>
           <small>
+            <ImpactBadge impact={a.impact} basis={a.impactBasis} />{" "}
             {a.publisher}
             {a.publishedAt ? " · " + clock(a.publishedAt) : ""}
           </small>
@@ -86,19 +97,18 @@ export function Story({
           .map((id: string) => names[id] || id)
           .join(", ");
   return (
-    <details
+    <Collapsible
       onMouseEnter={() => highlight(idsOf(e))}
       onMouseLeave={() => highlight([])}
       onFocus={() => highlight(idsOf(e))}
       onBlur={() => highlight([])}
       className="story"
       id={"event-" + e.id}
-      open={opened || undefined}
+      defaultOpen={opened}
     >
-      <summary>
+      <CollapsibleTrigger className="story-trigger">
         <span className="kicker">
-          <b style={{ color: colors[e.impact] }}>● {label[e.impact]}</b>{" "}
-          {location}
+          <ImpactBadge impact={e.impact} basis="event" /> {location}
           {e.topic && " · " + e.topic}
           {e.disputed && <strong>তথ্য যাচাই চলছে</strong>}
         </span>
@@ -108,46 +118,53 @@ export function Story({
           {bn(e.sources.length)}টি সূত্র {e.history?.length ? " · সংশোধিত" : ""}
           <span className="more">বিস্তারিত</span>
         </small>
-      </summary>
-      <div className="evidence">
-        <p>
-          ঘটনা · {dayTitle(e.day || day)}{" "}
-          {e.countries?.length || e.global ? "(স্থানীয় তারিখ)" : ""}
-          {e.occurredAt && " · বাংলাদেশে " + timestamp(e.occurredAt)}
-        </p>
-        {e.score != null && <p>প্রভাবের স্কোর · {bn(e.score)} / ১০০</p>}
-        {e.summary && <p>প্রভাবের কারণ · {e.reason}</p>}
-        {e.sources.map((s) => (
-          <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
-            {s.publisher} ·{" "}
-            {s.publishedAt ? timestamp(s.publishedAt) : "মূল প্রতিবেদন"} ↗
-          </a>
-        ))}
-        {!!e.history?.length && (
-          <section>
-            <h3>পরিবর্তনের ইতিহাস</h3>
-            {e.history.map((h, i) => (
-              <article key={i}>
-                <b>{timestamp(h.when)}</b>
-                <p>{h.why}</p>
-                <p>
-                  আগে · {h.previous.title} — {h.previous.summary}{" "}
-                  {h.previous.reason}
-                </p>
-                <p>
-                  এখন · {h.next.title} — {h.next.summary} {h.next.reason}
-                </p>
-                {h.sources.map((s) => (
-                  <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
-                    {s.publisher} ↗
-                  </a>
-                ))}
-              </article>
-            ))}
-          </section>
-        )}
-      </div>
-    </details>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="evidence">
+          <p>
+            ঘটনা · {dayTitle(e.day || day)}{" "}
+            {e.countries?.length || e.global ? "(স্থানীয় তারিখ)" : ""}
+            {e.occurredAt && " · বাংলাদেশে " + timestamp(e.occurredAt)}
+          </p>
+          {e.score != null && <p>প্রভাবের স্কোর · {bn(e.score)} / ১০০</p>}
+          {e.summary && <p>প্রভাবের কারণ · {e.reason}</p>}
+          {e.sources.map((s) => (
+            <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
+              {s.publisher} ·{" "}
+              {s.publishedAt ? timestamp(s.publishedAt) : "মূল প্রতিবেদন"} ↗
+            </a>
+          ))}
+          {!!e.history?.length && (
+            <section>
+              <h3>পরিবর্তনের ইতিহাস</h3>
+              {e.history.map((h, i) => (
+                <article key={i}>
+                  <b>{timestamp(h.when)}</b>
+                  <p>{h.why}</p>
+                  <p>
+                    আগে · {h.previous.title} — {h.previous.summary}{" "}
+                    {h.previous.reason}
+                  </p>
+                  <p>
+                    এখন · {h.next.title} — {h.next.summary} {h.next.reason}
+                  </p>
+                  {h.sources.map((s) => (
+                    <a
+                      key={s.url}
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {s.publisher} ↗
+                    </a>
+                  ))}
+                </article>
+              ))}
+            </section>
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 export function Markets({
@@ -169,17 +186,12 @@ export function Markets({
     <section id="markets" className="archive-section">
       <header>
         <h2>বাজারদর</h2>
-        <select
-          aria-label="বিভাগীয় শহর"
+        <Choice
+          label="বিভাগীয় শহর"
           value={city}
-          onChange={(e) => setCity(e.target.value)}
-        >
-          {places.map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+          onChange={setCity}
+          options={places.map(([id, name]) => [id, name])}
+        />
       </header>
       <p>
         {dayTitle(log.day)} · খুচরা মূল্য · {bn(data.length)}/{bn(products.length)}{" "}
@@ -222,7 +234,8 @@ export function Markets({
             target="_blank"
             rel="noreferrer"
           >
-            {a.title} · {a.publisher} ↗
+            <ImpactBadge impact={a.impact} basis={a.impactBasis} /> {a.title} ·{" "}
+            {a.publisher} ↗
           </a>
         ))
       ) : (
@@ -241,6 +254,7 @@ export function Links({
   change: (value: string) => void;
 }) {
   const [query, setQuery] = useState(""),
+    [impact, setImpact] = useState<Impact | "all">("all"),
     [free, setFree] = useState(false),
     [limit, setLimit] = useState(20);
   const all = log.articleLinks ?? [];
@@ -248,6 +262,7 @@ export function Links({
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
     .filter(
       (a) =>
+        (impact === "all" || (a.impact ?? "unknown") === impact) &&
         (!publisher || publisher === a.publisher) &&
         (!free || !a.events?.length) &&
         a.title
@@ -264,11 +279,18 @@ export function Links({
         </b>
       </header>
       <p>
-        {dayTitle(log.day)} · প্রকাশের দিন অনুযায়ী, বাংলাদেশ সময়। পুরোনো লিংকে সময়
-        অজানা থাকতে পারে।
+        {dayTitle(log.day)} · প্রকাশের দিন অনুযায়ী, বাংলাদেশ সময়। ঘটনার সঙ্গে যুক্ত
+        না হলে প্রভাবের মূল্যায়ন প্রাথমিক। পর্যাপ্ত তথ্য না থাকলে অনির্ধারিত।
       </p>
+      <ImpactFilter
+        value={impact}
+        onChange={(v) => {
+          setImpact(v);
+          setLimit(20);
+        }}
+      />
       <div className="refine">
-        <input
+        <Input
           type="search"
           aria-label="শিরোনাম খুঁজুন"
           placeholder="শিরোনাম খুঁজুন"
@@ -278,35 +300,36 @@ export function Links({
             setLimit(20);
           }}
         />
-        <select
-          aria-label="সংবাদমাধ্যম"
-          value={publisher}
-          onChange={(e) => {
-            change(e.target.value);
+        <Choice
+          label="সংবাদমাধ্যম"
+          value={publisher || "all"}
+          onChange={(p) => {
+            change(p === "all" ? "" : p);
             setLimit(20);
           }}
-        >
-          <option value="">সব সংবাদমাধ্যম</option>
-          {[...new Set(all.map((a) => a.publisher))].map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
-        <label>
-          <input
-            type="checkbox"
+          options={[
+            ["all", "সব সংবাদমাধ্যম"],
+            ...[...new Set(all.map((a) => a.publisher))].map(
+              (p) => [p, p] as const,
+            ),
+          ]}
+        />
+        <Label>
+          <Checkbox
             checked={free}
-            onChange={(e) => {
-              setFree(e.target.checked);
+            onCheckedChange={(v) => {
+              setFree(v === true);
               setLimit(20);
             }}
-          />{" "}
+          />
           ঘটনার সঙ্গে যুক্ত হয়নি
-        </label>
+        </Label>
       </div>
       {!rows.length && <p>এই নির্বাচনে সংবাদ পাওয়া যায়নি।</p>}
       {rows.slice(0, limit).map((a) => (
         <article key={a.url} className="report-link">
           <small>
+            <ImpactBadge impact={a.impact} basis={a.impactBasis} />{" "}
             {a.publisher} · {a.publishedAt ? clock(a.publishedAt) : "সময় অজানা"}{" "}
             ·{" "}
             {a.events?.length
@@ -339,7 +362,7 @@ export function Links({
         </article>
       ))}
       {rows.length > limit && (
-        <button onClick={() => setLimit(limit + 20)}>আরও সংবাদ দেখুন ↓</button>
+        <Button onClick={() => setLimit(limit + 20)}>আরও সংবাদ দেখুন ↓</Button>
       )}
     </section>
   );

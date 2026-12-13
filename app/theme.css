@@ -1,0 +1,43 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+@source "./**/*.tsx";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-background: #fff;
+  --color-foreground: var(--ink);
+  --color-card: #fff;
+  --color-card-foreground: var(--ink);
+  --color-popover: #fff;
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: white;
+  --color-secondary: #f4f3f0;
+  --color-secondary-foreground: #262623;
+  --color-muted: var(--soft);
+  --color-muted-foreground: var(--muted);
+  --color-accent: #efede8;
+  --color-accent-foreground: #292824;
+  --color-destructive: #bd483c;
+  --color-border: var(--border);
+  --color-input: #c9c7bf;
+  --color-ring: #57544f;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+}
+@layer base {
+  [data-slot] {
+    border-style: solid;
+    border-width: 0;
+    border-color: var(--border);
+  }
+  button[data-slot],
+  input[data-slot] {
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    background: transparent;
+  }
+}

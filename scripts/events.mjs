@@ -292,7 +292,8 @@ export async function processArticles(
 ) {
   let events = [...initial],
     success = 0;
-  const issues = [];
+  const issues = [],
+    reports = [];
   const verified = new Set(
     initial
       .filter((e) => hasTier(e.tier))
@@ -334,10 +335,28 @@ export async function processArticles(
       };
       const out = await infer(
         rules +
-          " Return JSON {events:[{day,title,summary,reason,tier,topic,importance,districts,national,countries,global,timeZone,occurredAt,site,existingId,correction,conflict,evidence:[{index,quote,origin,independent,direct,authority}]}]}. Bengali summary, one of topics, importance 0-100 for reach and lasting significance independent of sentiment. day YYYY-MM-DD local to occurrence; IANA timeZone and ISO occurredAt with offset only when explicit, otherwise null. All affected district IDs for Bangladesh, national true only if nationwide. For international events use ISO alpha2 country codes except BD, or global true only for a worldwide event. When new evidence confirms exactly the same facts as a pending proposal reuse its title, reason, tier and summary verbatim. A correction needs known existingId and concise Bengali correction reason, absent otherwise. conflict true for unresolved conflicting evidence. origin is original reporting organisation, same for syndicated copies. independent true only for explicitly independent reporting; direct true only for a reliable, competent first-hand official authority directly confirming this specific correction with name in exact quote, give authority substring. If uncertain use false. Choose one supplied impactTiers key for actual outcomes. Confirmed death is critical_loss. Plans, approvals, penalties or earthquakes without demonstrated effects on people are undetermined. two_sided needs evidence of both benefit and harm. Use original compact Bengali title and human-impact reason. quote is an exact contiguous source substring, index zero-based in this batch. Supply evidence for event date, place and the chosen tier. Use district slug or null, site ID only if the event happens there, existingId only for same specific occurrence. Return empty array if unsupported.",
+          " Return JSON {reports:[{index,tier,quote}],events:[{day,title,summary,reason,tier,topic,importance,districts,national,countries,global,timeZone,occurredAt,site,existingId,correction,conflict,evidence:[{index,quote,origin,independent,direct,authority}]}]}. Bengali summary, one of topics, importance 0-100 for reach and lasting significance independent of sentiment. day YYYY-MM-DD local to occurrence; IANA timeZone and ISO occurredAt with offset only when explicit, otherwise null. All affected district IDs for Bangladesh, national true only if nationwide. For international events use ISO alpha2 country codes except BD, or global true only for a worldwide event. When new evidence confirms exactly the same facts as a pending proposal reuse its title, reason, tier and summary verbatim. A correction needs known existingId and concise Bengali correction reason, absent otherwise. conflict true for unresolved conflicting evidence. origin is original reporting organisation, same for syndicated copies. independent true only for explicitly independent reporting; direct true only for a reliable, competent first-hand official authority directly confirming this specific correction with name in exact quote, give authority substring. If uncertain use false. Choose one supplied impactTiers key for actual outcomes. Confirmed death is critical_loss. Plans, approvals, penalties or earthquakes without demonstrated effects on people are undetermined. two_sided needs evidence of both benefit and harm. Use original compact Bengali title and human-impact reason. quote is an exact contiguous source substring, index zero-based in this batch. Supply evidence for event date, place and the chosen tier. Use district slug or null, site ID only if the event happens there, existingId only for same specific occurrence. Return an empty events array if unsupported. Separately classify each individual report in reports, even if it cannot form a dated event. Use its zero-based article index and one impactTiers key based on actual effects, with a short contiguous quote from this article supporting that tier. Use undetermined for uncertain impact.",
         data,
       );
       if (!Array.isArray(out?.events)) throw Error("invalid extraction");
+      if (Array.isArray(out.reports)) {
+        const seen = new Set();
+        for (const r of out.reports.slice(0, batch.length)) {
+          const a = batch[r?.index],
+            quote = clean(r?.quote);
+          if (
+            !Number.isInteger(r?.index) ||
+            !a ||
+            seen.has(a.url) ||
+            !hasTier(r.tier) ||
+            quote.length < 5 ||
+            ![a.title, a.text].some((text) => text?.includes(quote))
+          )
+            continue;
+          reports.push({ url: a.url, tier: r.tier });
+          seen.add(a.url);
+        }
+      }
       const candidates = out.events.slice(0, 12);
       if (candidates.length) {
         const checked = await infer(
@@ -378,5 +397,5 @@ export async function processArticles(
       );
     }
   }
-  return { events, issues: [...new Set(issues)], success };
+  return { events, issues: [...new Set(issues)], success, reports };
 }

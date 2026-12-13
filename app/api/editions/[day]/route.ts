@@ -1,3 +1,4 @@
+import { classifyArticles } from "../../../../lib/article-impact.js";
 import { createClient } from "@supabase/supabase-js";
 import { dhakaDay, type Log } from "../../../../lib/atlas";
 import { assessment } from "../../../../lib/impact-score.js";
@@ -112,11 +113,28 @@ function publicEdition(s: Log): Log {
       max,
       rain,
     })),
-    articleLinks: s.articleLinks?.map(
-      ({ url, title, publisher, publishedAt, events, channel }) => ({
+    articleLinks: classifyArticles(s.articleLinks ?? [], s.events, s.day).map(
+      ({
+        url,
+        title,
+        publisher,
+        publishedAt,
+        events,
+        channel,
+        impact,
+        impactBasis,
+      }: NonNullable<Log["articleLinks"]>[number]) => ({
+        impact,
+        impactBasis,
         channel,
         publishedAt,
-        events: events?.map(({ day, id, title }) => ({ day, id, title })),
+        events: events?.map(
+          ({ day, id, title }: { day: string; id: string; title: string }) => ({
+            day,
+            id,
+            title,
+          }),
+        ),
         url,
         title,
         publisher,

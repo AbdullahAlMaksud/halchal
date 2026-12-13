@@ -1,3 +1,4 @@
+import { eventImpact, classifyArticles } from "../lib/article-impact.js";
 import { createClient } from "@supabase/supabase-js";
 import {
   combineLinks,
@@ -122,19 +123,32 @@ export async function verifyBatch(
     reviewed: result.success ? articles.map(evidenceFingerprint) : [],
   };
 }
-export async function linkRecords(articles, events, day, reviewed = []) {
+export async function linkRecords(
+  articles,
+  events,
+  day,
+  reviewed = [],
+  reports = [],
+) {
   "use step";
+  const tiers = new Map(reports.map((r) => [r.url, r.tier]));
   const links = articles
     .filter((a) => dateInZone(a.publishedAt) === day)
     .map((a) => ({
       url: a.url,
       title: a.title,
+      ...(tiers.has(a.url) ? { reportTier: tiers.get(a.url) } : {}),
       publisher: a.publisher,
       publishedAt: a.publishedAt,
       collectedAt: new Date().toISOString(),
       events: events
         .filter((e) => e.sources.some((s) => s.url === a.url))
-        .map((e) => ({ id: e.id, day: e.day ?? day, title: e.title })),
+        .map((e) => ({
+          id: e.id,
+          day: e.day ?? day,
+          title: e.title,
+          impact: eventImpact(e),
+        })),
       ...(reviewed.includes(evidenceFingerprint(a))
         ? { reviewed: evidenceFingerprint(a) }
         : {}),
@@ -327,9 +341,10 @@ export async function publish(
       data.snapshot.linkBase > context.revision
     )
       break;
-    snapshot.articleLinks = combineLinks(
-      data.snapshot.articleLinks,
-      snapshot.articleLinks,
+    snapshot.articleLinks = classifyArticles(
+      combineLinks(data.snapshot.articleLinks, snapshot.articleLinks),
+      snapshot.events,
+      day,
     );
     snapshot.linksUpdated = data.snapshot.linksUpdated;
     revision = data.revision + 1;

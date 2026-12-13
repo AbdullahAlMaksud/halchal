@@ -67,6 +67,8 @@ export type Log = {
   }[];
   articleLinks?: (Source & {
     title: string;
+    impact?: Impact;
+    impactBasis?: "event" | "article" | "headline" | "unknown";
     channel?: "feed" | "operator";
     events?: { id: string; title: string; day: string }[];
   })[];

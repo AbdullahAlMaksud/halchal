@@ -8,7 +8,7 @@ import {
   Tooltip,
   useMap,
   Marker,
-  ZoomControl,
+  useMapEvents,
 } from "react-leaflet";
 import {
   useState,
@@ -25,7 +25,9 @@ import {
   weatherColor,
 } from "../lib/weather-heat";
 import type { Path } from "leaflet";
-import { divIcon } from "leaflet";
+import { divIcon, DomEvent } from "leaflet";
+import { Button } from "./ui/button";
+import { Minus, Plus } from "lucide-react";
 import {
   colors,
   places,
@@ -52,6 +54,45 @@ type Props = {
   station: string;
   market?: string;
 };
+function MapZoom() {
+  const root = useRef<HTMLDivElement>(null);
+  const map = useMap();
+  const [zoom, setZoom] = useState(map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  useEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    DomEvent.disableClickPropagation(node);
+    return () => {
+      DomEvent.off(node);
+    };
+  }, []);
+  return (
+    <div
+      ref={root}
+      className="map-zoom leaflet-control-zoom"
+      role="group"
+      aria-label="ম্যাপের আকার"
+    >
+      <Button
+        size="icon"
+        aria-label="ম্যাপ বড় করুন"
+        disabled={zoom >= map.getMaxZoom()}
+        onClick={() => map.zoomIn(0.5)}
+      >
+        <Plus />
+      </Button>
+      <Button
+        size="icon"
+        aria-label="ম্যাপ ছোট করুন"
+        disabled={zoom <= map.getMinZoom()}
+        onClick={() => map.zoomOut(0.5)}
+      >
+        <Minus />
+      </Button>
+    </div>
+  );
+}
 function MapResize({ world }: { world: boolean }) {
   const map = useMap();
   useEffect(() => {
@@ -217,7 +258,7 @@ export default function AtlasMap({
       className="atlas-map"
     >
       <MapResize world={world} />
-      <ZoomControl position="bottomright" />
+      <MapZoom />
       {!world && <Neighbours />}
       {heatImage && <WeatherPattern id={heatId} image={heatImage} />}
       <Pane name="district-boundaries" style={{ zIndex: 390 }}>

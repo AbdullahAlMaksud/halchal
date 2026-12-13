@@ -1,4 +1,16 @@
 "use client";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
+import { Choice } from "./ui/choice";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "./ui/collapsible";
+import { ImpactFilter } from "./impact-filter";
+import Launch from "./launch";
+import { Button } from "./ui/button";
+
 import AddLink from "./add-link";
 import { RecentReports, Story, Markets, Links } from "./archive";
 import { idsOf, ranked, regionOf } from "../lib/edition.js";
@@ -35,7 +47,7 @@ import {
   X,
 } from "lucide-react";
 import DayGraph from "./day-graph";
-import ImpactChart from "./impact-chart";
+const ImpactChart = dynamic(() => import("./impact-chart"), { ssr: false });
 import { weatherStops } from "../lib/weather-heat";
 import SourcePanel from "./source-panel";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -72,10 +84,10 @@ type Selection = {
 const impacts = Object.keys(label) as Impact[];
 const sections = [
   ["news", "দিনের খবর", Newspaper],
-  ["links", "সব সংবাদ", LibraryBig],
-  ["markets", "বাজারদর", ShoppingBasket],
-  ["weather", "আবহাওয়া", CloudSun],
   ["report", "বিশ্লেষণ", ChartNoAxesCombined],
+  ["weather", "আবহাওয়া", CloudSun],
+  ["markets", "বাজারদর", ShoppingBasket],
+  ["links", "সব খবর", LibraryBig],
 ] as const;
 const initialSection = (): Section => {
   const hash = location.hash.slice(1);
@@ -121,7 +133,8 @@ export default function Portal() {
   const world = !localOnly && scope === "world";
   const activeGeo = world ? worldGeo : geo;
   const pane = useRef<HTMLDivElement>(null);
-  const calendarRef = useRef<HTMLDialogElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [firstLoad, setFirstLoad] = useState(false);
   const focusMap = useRef<HTMLButtonElement>(null);
   const mapCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -137,7 +150,12 @@ export default function Portal() {
   }, []);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || calendarRef.current?.open) return;
+      if (
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        document.querySelector('[role="dialog"],[role="listbox"]')
+      )
+        return;
       if (maximized) {
         setMaximized(false);
         focusMap.current?.focus();
@@ -307,6 +325,7 @@ export default function Portal() {
     if (!day) return;
     if (demo) {
       setLog(sampleLog(day));
+      setFirstLoad(true);
       return;
     }
     const controller = new AbortController();
@@ -329,7 +348,9 @@ export default function Portal() {
           setStatus("আর্কাইভ পড়া যায়নি। আবার চেষ্টা করুন।");
       }
     }
-    void loadEdition();
+    void loadEdition().finally(() => {
+      if (!controller.signal.aborted) setFirstLoad(true);
+    });
     return () => controller.abort();
   }, [day, demo, refresh, permitted]);
   useEffect(() => {
@@ -387,7 +408,7 @@ export default function Portal() {
     setChoice(null);
     setPublisher("");
     setFocusId("");
-    calendarRef.current?.close();
+    setCalendarOpen(false);
     const path = new URL(location.href);
     path.hash = section;
     path.searchParams.set("day", value);
@@ -449,55 +470,55 @@ export default function Portal() {
   const mapSwitch = (
     <div className="switch" aria-label="সংবাদের এলাকা">
       {!mapOpen && (
-        <button aria-pressed={scope === "all"} onClick={() => region("all")}>
+        <Button aria-pressed={scope === "all"} onClick={() => region("all")}>
           সব অঞ্চল
-        </button>
+        </Button>
       )}
-      <button aria-pressed={scope === "bd"} onClick={() => region("bd")}>
+      <Button aria-pressed={scope === "bd"} onClick={() => region("bd")}>
         <MapPinned />
         বাংলাদেশ
-      </button>
-      <button aria-pressed={world} onClick={() => region("world")}>
+      </Button>
+      <Button aria-pressed={world} onClick={() => region("world")}>
         <Globe2 />
         বিশ্ব
-      </button>
+      </Button>
     </div>
   );
   const dateBar = (
     <div className="date-tools">
-      <button
+      <Button
         className="pick-date"
-        onClick={() => calendarRef.current?.showModal()}
+        onClick={() => setCalendarOpen(true)}
         aria-label={"তারিখ নির্বাচন, " + (day ? dayTitle(day) : "")}
       >
         <CalendarDays />
         <span>{day && dayTitle(day)}</span>
         <ChevronDown />
-      </button>
+      </Button>
       <div className="arrows">
-        <button
+        <Button
           title="আগের দিন"
           aria-label="আগের দিন"
           disabled={!day}
           onClick={() => move(-1)}
         >
           <ChevronLeft />
-        </button>
-        <button
+        </Button>
+        <Button
           className="today"
           disabled={day === dhakaDay()}
           onClick={() => changeDay(dhakaDay())}
         >
           আজ
-        </button>
-        <button
+        </Button>
+        <Button
           title="পরের দিন"
           aria-label="পরের দিন"
           disabled={!day || day >= dhakaDay()}
           onClick={() => move(1)}
         >
           <ChevronRight />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -514,29 +535,24 @@ export default function Portal() {
                 : "দেশ ও বিশ্বের খবর"}
         </h1>
         {choice ? (
-          <button className="clear" onClick={() => setChoice(null)}>
+          <Button className="clear" onClick={() => setChoice(null)}>
             সব এলাকা <X />
-          </button>
+          </Button>
         ) : (
           scope !== "all" && (
-            <label className="area-select">
-              <MapPin />
-              <select
-                aria-label={world ? "দেশ বাছুন" : "জেলা বাছুন"}
-                value=""
-                onChange={(e) => setPlace(e.target.value)}
-              >
-                <option value="">{world ? "সব দেশ" : "সব জেলা"}</option>
-                <option value="national">
-                  {world ? "বিশ্বজুড়ে" : "জাতীয় ঘটনা"}
-                </option>
-                {areaList.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.bn}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="area-select">
+              <Choice
+                icon={<MapPin />}
+                label={world ? "দেশ বাছুন" : "জেলা বাছুন"}
+                value="all"
+                onChange={(id) => setPlace(id === "all" ? "" : id)}
+                options={[
+                  ["all", world ? "সব দেশ" : "সব জেলা"],
+                  ["national", world ? "বিশ্বজুড়ে" : "জাতীয় ঘটনা"],
+                  ...areaList.map((a) => [a.id, a.bn] as const),
+                ]}
+              />
+            </div>
           )
         )}
       </div>
@@ -545,29 +561,12 @@ export default function Portal() {
           <strong>{bn(selected.length)}</strong>টি ঘটনা
         </span>
         <span className="rule" />
-        <button onClick={() => navigate("links")}>
-          দিনের সব সংবাদ <b>{bn(total)}</b>
+        <Button onClick={() => navigate("links")}>
+          দিনের সব খবর <b>{bn(total)}</b>
           <ArrowUpRight />
-        </button>
+        </Button>
       </div>
-      <div className="chips" aria-label="প্রভাব অনুযায়ী বাছাই">
-        <button
-          aria-pressed={impact === "all"}
-          onClick={() => setImpact("all")}
-        >
-          সব
-        </button>
-        {impacts.map((k) => (
-          <button
-            key={k}
-            aria-pressed={impact === k}
-            onClick={() => setImpact(impact === k ? "all" : k)}
-          >
-            <i style={{ background: colors[k] }} />
-            {label[k]}
-          </button>
-        ))}
-      </div>
+      <ImpactFilter value={impact} onChange={setImpact} />
       {log.analysis === "collected" && (
         <p className="notice">সংবাদ সংগ্রহ হয়েছে। ঘটনা যাচাই চলছে।</p>
       )}
@@ -586,16 +585,16 @@ export default function Portal() {
                 : "এই দিনের জন্য এখনও কোনো ঘটনা নিশ্চিত হয়নি।"}
           </span>
           {choice || impact !== "all" ? (
-            <button
+            <Button
               onClick={() => {
                 setImpact("all");
                 setChoice(null);
               }}
             >
               সব দেখুন
-            </button>
+            </Button>
           ) : (
-            <button onClick={() => move(-1)}>আগের দিন</button>
+            <Button onClick={() => move(-1)}>আগের দিন</Button>
           )}
         </div>
       )}
@@ -605,7 +604,9 @@ export default function Portal() {
       <div className="stories">
         {selected.map((e) => (
           <Story
-            key={e.id}
+            key={
+              e.id + ":" + String(focusId === e.id || choice?.type === "event")
+            }
             item={e}
             day={day}
             opened={focusId === e.id || choice?.type === "event"}
@@ -661,96 +662,103 @@ export default function Portal() {
       </div>
     );
   return (
-    <div
+    <Tabs
+      value={section}
+      onValueChange={(s) => navigate(s as Section)}
       className={
         "desk" + (mapOpen ? " with-map" : "") + (maximized ? " map-focus" : "")
       }
     >
+      <Launch loaded={firstLoad && (!mapOpen || !!activeGeo || !!mapError)} />
       <header className="top">
-        <button
+        <Button
           className="brand"
           onClick={() => navigate("news")}
           aria-label="হালচাল, দিনের খবর"
         >
           <img src="/halchal.svg" width="54" height="54" alt="" />
           <span>হালচাল</span>
-        </button>
-        <nav className="navigation" aria-label="দিনের বিভাগ">
+        </Button>
+        <TabsList
+          className="navigation"
+          variant="line"
+          aria-label="দিনের বিভাগ"
+        >
           {sections.map(([id, text, Icon]) => (
-            <button
-              key={id}
-              aria-pressed={section === id}
-              onClick={() => navigate(id)}
-            >
+            <TabsTrigger value={id} key={id}>
               <Icon />
               {text}
-            </button>
+            </TabsTrigger>
           ))}
-        </nav>
+        </TabsList>
         <div className="tools">
-          <button
+          <Button
             className="toggle-map"
             aria-expanded={mapOpen}
             onClick={toggleMap}
           >
             {mapOpen ? <PanelRightClose /> : <MapIcon />}
             {mapOpen ? "ম্যাপ বন্ধ করুন" : "ম্যাপ দেখুন"}
-          </button>
+          </Button>
           {demo ? (
             <small>ডেমো</small>
           ) : session ? (
-            <button
+            <Button
               className="login"
               aria-label="সাইন আউট"
               title="সাইন আউট"
               onClick={() => client?.auth.signOut()}
             >
               <LogOut />
-            </button>
+            </Button>
           ) : client && ready ? (
-            <button
+            <Button
               className="login"
               title="সাইন ইন"
               aria-label="সাইন ইন"
               onClick={login}
             >
               <CircleUserRound />
-            </button>
+            </Button>
           ) : null}
         </div>
       </header>
-      <dialog
-        className="picker"
-        ref={calendarRef}
-        aria-label="আর্কাইভের তারিখ"
-        onClick={(e) => {
-          if (e.target === calendarRef.current) calendarRef.current?.close();
-        }}
-      >
-        <div className="calendar-block">
-          <header>
-            <h2>তারিখ বাছুন</h2>
-            <button
-              aria-label="ক্যালেন্ডার বন্ধ করুন"
-              onClick={() => calendarRef.current?.close()}
-            >
-              <X />
-            </button>
-          </header>
-          {day && <Calendar key={day} day={day} onSelect={changeDay} />}
-        </div>
-      </dialog>
+      <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="picker"
+          showCloseButton={false}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            document.querySelector<HTMLButtonElement>(".pick-date")?.focus();
+          }}
+        >
+          <div className="calendar-block">
+            <header>
+              <DialogTitle>তারিখ বাছুন</DialogTitle>
+              <Button
+                aria-label="ক্যালেন্ডার বন্ধ করুন"
+                onClick={() => setCalendarOpen(false)}
+              >
+                <X />
+              </Button>
+            </header>
+            {day && <Calendar key={day} day={day} onSelect={changeDay} />}
+          </div>
+        </DialogContent>
+      </Dialog>
       <main className="workspace">
         <section className="reading" aria-label="দিনের তথ্য">
           <div className="reading-top">
             {dateBar}
             {!mapOpen && !localOnly && section !== "links" && mapSwitch}
           </div>
-          <div
+          <TabsContent
+            value={section}
             className="feed"
             ref={pane}
             tabIndex={0}
-            role="region"
+
             aria-label="নির্বাচিত বিভাগের তথ্য"
           >
             {loginError && <p role="alert">{loginError}</p>}
@@ -775,10 +783,10 @@ export default function Portal() {
                 <CalendarDays />
                 <h2>{status || "এই দিনের তথ্য এখনও পাওয়া যায়নি।"}</h2>
                 {day && !status && (
-                  <button onClick={() => move(-1)}>আগের দিন দেখুন</button>
+                  <Button onClick={() => move(-1)}>আগের দিন দেখুন</Button>
                 )}
                 {status && status !== "লোড হচ্ছে…" && (
-                  <button onClick={reloadDay}>আবার চেষ্টা করুন</button>
+                  <Button onClick={reloadDay}>আবার চেষ্টা করুন</Button>
                 )}
               </div>
             )}
@@ -798,32 +806,27 @@ export default function Portal() {
               <section className="weather-tools">
                 <div className="headline-row">
                   <h1>আবহাওয়া</h1>
-                  <select
-                    aria-label="পরিমাপ"
+                  <Choice
+                    label="পরিমাপ"
                     value={metric}
-                    onChange={(e) => setMetric(e.target.value as Metric)}
-                  >
-                    {Object.entries(metricNames).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setMetric(v as Metric)}
+                    options={Object.entries(metricNames)}
+                  />
                 </div>
                 <p className="heat-caption">
                   {bn(log.weather.filter((w) => w[metric] !== null).length)}টি
                   স্থানের মডেলভিত্তিক হিসাব। মধ্যবর্তী এলাকার রং আনুমানিক।
                 </p>
                 {station && (
-                  <button className="clear" onClick={() => setStation("")}>
+                  <Button className="clear" onClick={() => setStation("")}>
                     সব স্থান <X />
-                  </button>
+                  </Button>
                 )}
                 <div className="weather-cards">
                   {log.weather
                     .filter((w) => !station || w.id === station)
                     .map((w) => (
-                      <button
+                      <Button
                         key={w.id}
                         className="station"
                         onClick={() => setStation(station ? "" : w.id)}
@@ -848,7 +851,7 @@ export default function Portal() {
                             )
                             .join(" · ")}
                         </small>
-                      </button>
+                      </Button>
                     ))}
                 </div>
               </section>
@@ -867,7 +870,11 @@ export default function Portal() {
                             : "সব অঞ্চল"}
                       </span>
                     </div>
-                    <ImpactChart events={visible} />
+                    <ImpactChart
+                      events={visible}
+                      day={day}
+                      links={log.articleLinks ?? []}
+                    />
                     {!world && (
                       <DayGraph
                         log={{
@@ -909,24 +916,26 @@ export default function Portal() {
               </>
             )}
             {session && permitted && (
-              <details className="operator">
-                <summary>অপারেটরের কাজ</summary>
-                <RunPanel
-                  key={day}
-                  day={day}
-                  token={session.access_token}
-                  done={reloadDay}
-                />
-              </details>
+              <Collapsible className="operator">
+                <CollapsibleTrigger>অপারেটরের কাজ</CollapsibleTrigger>
+                <CollapsibleContent forceMount>
+                  <RunPanel
+                    key={day}
+                    day={day}
+                    token={session.access_token}
+                    done={reloadDay}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
             )}
-          </div>
+          </TabsContent>
           {log && (
             <footer className="edition-status">
               <span className="stage">
                 <i />
                 {log.stage === "partial" ? "চলতি সংস্করণ" : "পূর্ণ দিনের সংস্করণ"}
               </span>
-              <button onClick={() => navigate("report")}>
+              <Button onClick={() => navigate("report")}>
                 <Clock3 />
                 হালনাগাদ{" "}
                 {clock(
@@ -935,7 +944,7 @@ export default function Portal() {
                     : log.updated,
                 )}
                 <ChevronRight />
-              </button>
+              </Button>
             </footer>
           )}
         </section>
@@ -957,7 +966,7 @@ export default function Portal() {
               )}
               <div className="map-actions">
                 {!world && section !== "markets" && (
-                  <button
+                  <Button
                     title="ছবি শেয়ার"
                     aria-label="ছবি শেয়ার"
                     className="share"
@@ -965,9 +974,9 @@ export default function Portal() {
                     onClick={share}
                   >
                     <Share2 />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   aria-label="ম্যাপ আগের অবস্থায় আনুন"
                   title="ম্যাপ আগের অবস্থায় আনুন"
                   onClick={() => {
@@ -978,15 +987,15 @@ export default function Portal() {
                   }}
                 >
                   <LocateFixed />
-                </button>
-                <button
+                </Button>
+                <Button
                   ref={focusMap}
                   aria-label={maximized ? "স্বাভাবিক পর্দা" : "পূর্ণ পর্দা"}
                   title={maximized ? "স্বাভাবিক পর্দা" : "পূর্ণ পর্দা"}
                   onClick={() => setMaximized(!maximized)}
                 >
                   {maximized ? <Minimize2 /> : <Maximize2 />}
-                </button>
+                </Button>
               </div>
             </div>
             {activeGeo ? (
@@ -1031,6 +1040,6 @@ export default function Portal() {
           </section>
         )}
       </main>
-    </div>
+    </Tabs>
   );
 }

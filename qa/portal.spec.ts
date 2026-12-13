@@ -31,12 +31,24 @@ test("district selection, score, sources, calendar, weather and share", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page).toHaveTitle(/হালচাল/);
+  await expect(page).toHaveTitle(/^হালচাল - /);
+  await expect(page.locator(".launch")).toHaveCount(0);
   await expect(page.locator(".operator")).toHaveCount(0);
+  await expect(page.getByRole("tab")).toHaveText([
+    "দিনের খবর",
+    "বিশ্লেষণ",
+    "আবহাওয়া",
+    "বাজারদর",
+    "সব খবর",
+  ]);
+  for (const tag of ['meta[property="og:title"]', 'meta[name="twitter:title"]'])
+    await expect(page.locator(tag)).toHaveAttribute("content", /^হালচাল - /);
+  await expect(page.locator("[data-slot=tabs-list]")).toHaveCount(1);
   if (page.viewportSize()!.width <= 900)
     await page.locator(".toggle-map").click();
   const polygons = page.locator(".leaflet-district-boundaries-pane path");
   await expect(polygons).toHaveCount(64);
+  await expect(page.locator(".map-zoom [data-slot=button]")).toHaveCount(2);
   await expect(page.locator(".legend-item")).toHaveCount(5);
   const negative = page
     .locator('.leaflet-district-boundaries-pane path[fill="#bd483c"]')
@@ -46,11 +58,12 @@ test("district selection, score, sources, calendar, weather and share", async ({
   await polygons.last().dispatchEvent("click");
   await expect(page.locator(".story")).toHaveCount(1);
   await expect(page.locator(".clear")).toBeVisible();
-  await page.locator(".story summary").click();
+  await page.locator(".story-trigger").click();
   await expect(page.locator(".evidence")).toContainText("স্কোর");
   await page.keyboard.press("Escape");
   await expect(page.locator(".story")).toHaveCount(7);
-  await page.locator(".area-select select").selectOption("national");
+  await page.locator(".area-select [role=combobox]").click();
+  await page.getByRole("option", { name: "জাতীয় ঘটনা" }).click();
   await expect(page.locator(".story")).toHaveCount(1);
   await page.locator(".clear").click();
   const download = page.waitForEvent("download");
@@ -68,16 +81,41 @@ test("district selection, score, sources, calendar, weather and share", async ({
   await page.locator('button[data-date="' + prev + '"]').click();
   await expect(page.locator(".picker")).not.toBeVisible();
   await expect(page.locator(".stage")).toHaveText("পূর্ণ দিনের সংস্করণ");
-  await page.getByRole("button", { name: "বিশ্লেষণ", exact: true }).click();
+  await page.getByRole("tab", { name: "বিশ্লেষণ", exact: true }).click();
   await expect(page.locator(".impact-pie")).toBeVisible();
-  await page.getByRole("button", { name: /লাইন চার্ট/ }).click();
-  await expect(page.locator(".impact-line polyline")).toBeVisible();
-  await page.getByRole("button", { name: /পাই চার্ট/ }).click();
+  for (const chart of [".impact-chart", ".day-graph"]) {
+    await page.locator(chart + " .chart-head button").click();
+    const screen = page.getByRole("dialog");
+    await expect(screen).toBeVisible();
+
+    await expect
+      .poll(() =>
+        screen.evaluate(
+          (el) =>
+            el.getBoundingClientRect().width === innerWidth &&
+            el.getBoundingClientRect().height === innerHeight &&
+            el.getBoundingClientRect().left === 0 &&
+            el.getBoundingClientRect().top === 0,
+        ),
+      )
+      .toBeTruthy();
+    await page.keyboard.press("Escape");
+    await expect(screen).toHaveCount(0);
+  }
+  await page.getByRole("radio", { name: /লাইন চার্ট/ }).click();
+  await expect(page.locator(".impact-line .recharts-line-curve")).toBeVisible();
+  await page.locator(".impact-chart .chart-head button").click();
+  await expect(
+    page.locator(".chart-screen .recharts-line-curve"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "পূর্ণ পর্দা বন্ধ করুন" }).click();
+  await expect(page.locator(".chart-screen")).toHaveCount(0);
+  await page.getByRole("radio", { name: /পাই চার্ট/ }).click();
   await expect(page.locator(".graph-bars li")).toHaveCount(9);
   await expect(page.locator(".publishers li")).toHaveCount(12);
   await page.getByText("প্রভাবের স্কোর কীভাবে পড়বেন").click();
   await expect(page.locator(".score-guide")).toContainText("৫/১০০");
-  await page.getByRole("button", { name: "আবহাওয়া", exact: true }).click();
+  await page.getByRole("tab", { name: "আবহাওয়া", exact: true }).click();
   await expect(page.locator(".heat-caption")).toContainText("৮টি");
   await expect(page.locator(".station")).toHaveCount(8);
   await expect(polygons.first()).toHaveAttribute(
@@ -86,7 +124,8 @@ test("district selection, score, sources, calendar, weather and share", async ({
   );
   const field = page.locator("pattern image");
   const originalImage = await field.getAttribute("href");
-  await page.locator(".weather-tools select").selectOption("rain");
+  await page.locator(".weather-tools [role=combobox]").click();
+  await page.getByRole("option", { name: "বৃষ্টিপাত" }).click();
   await expect(field).not.toHaveAttribute("href", originalImage!);
   await expect(page.locator(".weather-scale")).toContainText("মিমি");
   const weather = page.waitForEvent("download");
@@ -121,12 +160,20 @@ test("day archive, both maps, filters and price coverage", async ({ page }) => {
     await page.locator(".chips button").nth(i).click();
     await expect(cards).toHaveCount(n);
   }
-  await page.getByRole("button", { name: "বাজারদর", exact: true }).click();
-  await expect(page.locator("#markets option")).toHaveCount(8);
+  await page.getByRole("tab", { name: "বাজারদর", exact: true }).click();
+  await page.locator("#markets [role=combobox]").click();
+  await expect(page.getByRole("option")).toHaveCount(8);
+  await page.keyboard.press("Escape");
   await expect(page.locator(".price-list li")).toHaveCount(12);
-  await page.getByRole("button", { name: "সব সংবাদ", exact: true }).click();
-  await page.locator("#links input[type=checkbox]").check();
+  await page.getByRole("tab", { name: "সব খবর", exact: true }).click();
+  await page.getByRole("checkbox").click();
   await expect(page.locator(".report-link")).toHaveCount(1);
+  await page.locator("#links .chips button").nth(1).click();
+  await expect(page.locator(".report-link")).toHaveCount(0);
+  await page.locator("#links .chips button").nth(4).click();
+  await expect(page.locator(".report-link .impact-badge")).toContainText(
+    "অনির্ধারিত",
+  );
   expect(
     await page
       .locator("body")
@@ -165,16 +212,16 @@ test("unlinked reports remain readable before event confirmation", async ({
   await expect(page.locator(".recent a")).toHaveText(/বিশ্বের সংবাদ/);
   await expect(page.locator(".tally")).toContainText("০টি ঘটনা");
   await expect(page.locator(".story")).toHaveCount(0);
-  await page.getByRole("button", { name: "বিশ্লেষণ", exact: true }).click();
+  await page.getByRole("tab", { name: "বিশ্লেষণ", exact: true }).click();
   const source = page
     .locator(".publishers li")
     .filter({ hasText: "ঢাকা পোস্ট" });
   await expect(source).toContainText("পোর্টাল ফিড · ১টি লিংক");
   await expect(source).toContainText("অপারেটরের সংযোজন · ১টি লিংক");
   await source.locator(".source-open").click();
-  await expect(page.getByLabel("সংবাদমাধ্যম", { exact: true })).toHaveValue(
-    "ঢাকা পোস্ট",
-  );
+  await expect(
+    page.getByRole("combobox", { name: "সংবাদমাধ্যম" }),
+  ).toContainText("ঢাকা পোস্ট");
 });
 test("only the reading pane scrolls on desktop in all five sections", async ({
   page,
@@ -196,9 +243,9 @@ test("only the reading pane scrolls on desktop in all five sections", async ({
       "বাজারদর",
       "আবহাওয়া",
       "বিশ্লেষণ",
-      "সব সংবাদ",
+      "সব খবর",
     ]) {
-      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByRole("tab", { name, exact: true }).click();
       const before = await page.locator(".map-card").boundingBox();
       await feed.hover();
       await page.mouse.wheel(0, 1200);
@@ -238,11 +285,48 @@ test("only the reading pane scrolls on desktop in all five sections", async ({
   await page.keyboard.press("Escape");
   await expect(feed).toBeVisible();
   await page.locator(".toggle-map").click();
-  await page.getByRole("button", { name: "দিনের খবর", exact: true }).click();
+  await page.getByRole("tab", { name: "দিনের খবর", exact: true }).click();
   await expect(page.locator(".story")).toHaveCount(8);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollHeight === innerHeight,
     ),
   ).toBeTruthy();
+});
+
+test("logo fills the initial viewport, respects motion preferences and never reappears on tab changes", async ({
+  page,
+}) => {
+  for (const mode of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion: mode });
+    let resolve!: () => void;
+    const gate = new Promise<void>((done) => {
+      resolve = done;
+    });
+    await page.route(
+      "**/api/editions/*",
+      async (route) => {
+        await gate;
+        await route.fallback();
+      },
+      { times: 1 },
+    );
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const splash = page.locator(".launch");
+    await expect(splash).toBeVisible();
+    await expect(splash.locator("img")).toHaveAttribute("src", "/halchal.svg");
+    await expect(splash.locator("img")).toHaveCSS(
+      "animation-name",
+      mode === "reduce" ? "none" : "brand-reveal",
+    );
+    expect(await splash.boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      ...page.viewportSize(),
+    });
+    resolve();
+    await expect(splash).toHaveCount(0);
+    await page.getByRole("tab", { name: "সব খবর" }).click();
+    await expect(page.locator(".launch")).toHaveCount(0);
+  }
 });

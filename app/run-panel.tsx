@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "./ui/button";
+
 import { useEffect, useState } from "react";
 type Props = { day: string; token: string; done: () => void };
 export default function RunPanel({ day, token, done }: Props) {
@@ -87,9 +89,9 @@ export default function RunPanel({ day, token, done }: Props) {
   }
   return (
     <div className="manual-run">
-      <button onClick={launch} disabled={busy || !!run}>
+      <Button onClick={launch} disabled={busy || !!run}>
         AI দিয়ে দিনের লগ তৈরি করুন
-      </button>
+      </Button>
       {message && <p role="status">{message}</p>}
     </div>
   );

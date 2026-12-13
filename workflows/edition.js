@@ -43,6 +43,7 @@ export async function runEdition(day, stage, capture) {
   if (collected.state === "superseded") return collected;
   const reviewed = previous.map((a) => a.reviewed).filter(Boolean);
   const articles = [...news.articles];
+  const reportTiers = [];
   let partial = false;
   for (let round = 0; round < 2; round++) {
     const offset = round ? articles.length : 0;
@@ -65,6 +66,7 @@ export async function runEdition(day, stage, capture) {
         reviewed,
       );
       events = result.events;
+      reportTiers.push(...(result.reports ?? []));
       reviewed.push(...result.reviewed);
       if (result.issues.length) partial = true;
       issues.push(...result.issues);
@@ -72,7 +74,7 @@ export async function runEdition(day, stage, capture) {
   }
   await writeRelated(day, related, events, capture);
   const [final, prices] = await Promise.all([
-    linkRecords(articles, events, day, reviewed),
+    linkRecords(articles, events, day, reviewed, reportTiers),
     readMarket(day, stage, capture, !!context.old?.prices?.length),
   ]);
   return publish(
