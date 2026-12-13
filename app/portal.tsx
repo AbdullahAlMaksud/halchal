@@ -1,5 +1,5 @@
 "use client";
-import { Story, Markets, Links } from "./archive";
+import { RecentReports, Story, Markets, Links } from "./archive";
 import { idsOf, ranked, regionOf } from "../lib/edition.js";
 import areas from "../scripts/district-index.json";
 type Scope = "bd" | "world" | "all";
@@ -552,8 +552,11 @@ export default function Portal() {
               )}
               {log && (
                 <div className="tally">
-                  <b>{bn(visible.length)}টি ঘটনা</b> ·{" "}
-                  <a href="#links">{bn(allArticles.length)}টি সংবাদ লিংক</a> ·
+                  <b>
+                    {bn((choice && mode === "news" ? selected : events).length)}
+                    টি ঘটনা
+                  </b>{" "}
+                  · <a href="#links">{bn(allArticles.length)}টি সংবাদ লিংক</a> ·
                   হালনাগাদ {clock(log.updated)}
                 </div>
               )}
@@ -622,12 +625,18 @@ export default function Portal() {
                     !!log.sourceReports.length && (
                       <p>এই সংগ্রহে সংবাদসূত্রগুলো সাড়া দেয়নি।</p>
                     )}
-                  {!selected.length && (
+                  {mode === "news" && !selected.length && (
                     <p>
                       এই নির্বাচনে যাচাইকৃত ঘটনা নেই।{" "}
                       <a href="#links">সংবাদ লিংক দেখুন</a>
                     </p>
                   )}
+                  {!choice &&
+                    mode === "news" &&
+                    !visible.length &&
+                    impact === "all" && (
+                      <RecentReports log={log} scope={scope} />
+                    )}
                   <div className="stories">
                     {(mode === "weather" ? events : selected).map((e) => (
                       <Story
@@ -856,6 +865,11 @@ export default function Portal() {
                       )}
                     </div>
                   </section>
+                )}
+                {log && mode === "news" && !choice && !events.length && (
+                  <div className="empty-map">
+                    এই নির্বাচনে মানচিত্রে দেখানোর মতো ঘটনা নেই
+                  </div>
                 )}
                 <span className="north">
                   ▲<br />N

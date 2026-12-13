@@ -105,6 +105,10 @@ try {
       "select (select count(*)::int from archive_v2.events) as events, (select count(*)::int from archive_v2.articles) as links",
     );
     assert.deepEqual(n.rows[0], { events, links });
+    const secured = await db.query(
+      "select count(*)::int as n from pg_tables where schemaname='archive_v2' and rowsecurity",
+    );
+    assert.equal(secured.rows[0].n, 6);
   }
   console.log({
     mode: flag,

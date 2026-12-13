@@ -9,6 +9,12 @@ create table if not exists archive_v2.locations(day date, event_id text, area te
 create table if not exists archive_v2.sources(day date, event_id text, url text, primary key(day,event_id,url));
 create table if not exists archive_v2.corrections(day date, event_id text, seq bigint, item jsonb not null, primary key(day,event_id,seq));
 create table if not exists archive_v2.prices(day date, city text, product text, item jsonb not null, primary key(day,city,product));
+alter table archive_v2.events enable row level security;
+alter table archive_v2.articles enable row level security;
+alter table archive_v2.locations enable row level security;
+alter table archive_v2.sources enable row level security;
+alter table archive_v2.corrections enable row level security;
+alter table archive_v2.prices enable row level security;
 create index if not exists source_url_idx on archive_v2.sources(url);
 create or replace function archive_v2.publish(d date,s jsonb) returns void language plpgsql set search_path=archive_v2,pg_catalog as $$
 begin

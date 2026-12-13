@@ -21,6 +21,52 @@ const names: Record<string, string> = {
 };
 const timestamp = (date: string) =>
   dayTitle(dhakaDay(new Date(date))) + " · " + clock(date);
+// Publisher desks are only used to suggest links, never to infer an event location.
+export function RecentReports({
+  log,
+  scope,
+}: {
+  log: Log;
+  scope: "bd" | "world" | "all";
+}) {
+  const links = (log.articleLinks ?? [])
+    .filter((a) => {
+      if (scope === "all") return true;
+      const desk = a.url.split("/").slice(3, 6);
+      return scope === "world"
+        ? desk.some((slug) =>
+            /^(world|international|global|international-news|world-news)$/i.test(
+              slug,
+            ),
+          )
+        : desk.some((slug) =>
+            /^(national|bangladesh|country|district|dhaka|city|country-news|saradesh)$/i.test(
+              slug,
+            ),
+          );
+    })
+    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+    .slice(0, 8);
+  if (!links.length) return null;
+  return (
+    <section className="recent" aria-label="প্রকাশিত শিরোনাম">
+      <h2>প্রকাশিত শিরোনাম</h2>
+      <small>
+        {scope === "all" ? "সকল উৎস" : "সংবাদমাধ্যমের বিভাগ অনুযায়ী"} · ঘটনার
+        হিসাবের বাইরে
+      </small>
+      {links.map((a) => (
+        <a href={a.url} target="_blank" rel="noreferrer" key={a.url}>
+          <small>
+            {a.publisher}
+            {a.publishedAt ? " · " + clock(a.publishedAt) : ""}
+          </small>
+          {a.title} ↗
+        </a>
+      ))}
+    </section>
+  );
+}
 export function Story({
   item: e,
   day,

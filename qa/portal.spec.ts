@@ -191,3 +191,34 @@ test("day archive, both maps, filters and price coverage", async ({ page }) => {
       .evaluate((el) => el.scrollWidth <= window.innerWidth),
   ).toBeTruthy();
 });
+test("unlinked reports remain readable before event confirmation", async ({
+  page,
+}) => {
+  await page.route("**/api/editions/*", async (route) => {
+    const day = route.request().url().split("/").pop()!;
+    const log = sampleLog(day)!;
+    log.events = [];
+    log.articleLinks = [
+      {
+        url: "https://example.org/national/report",
+        publisher: "দেশ",
+        title: "দেশের সংবাদ",
+      },
+      {
+        url: "https://example.org/world/report",
+        publisher: "বিশ্ব",
+        title: "বিশ্বের সংবাদ",
+      },
+    ];
+    await route.fulfill({ json: log });
+  });
+  await page.goto("/");
+  const mobile = page.viewportSize()!.width <= 900;
+  await expect(page.locator(".recent a")).toHaveCount(mobile ? 2 : 1);
+  if (mobile) await page.locator(".toggle-map").click();
+  await expect(page.locator(".recent a")).toHaveText(/দেশের সংবাদ/);
+  await page.getByRole("button", { name: "বিশ্ব", exact: true }).click();
+  await expect(page.locator(".recent a")).toHaveText(/বিশ্বের সংবাদ/);
+  await expect(page.locator(".tally")).toContainText("০টি ঘটনা");
+  await expect(page.locator(".story")).toHaveCount(0);
+});

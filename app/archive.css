@@ -389,3 +389,40 @@ body,
     height: 24px;
   }
 }
+.recent h2 {
+  font-size: 20px;
+}
+.recent small {
+  font-size: 13px;
+  color: #52655f;
+  display: block;
+  font-weight: 400;
+}
+.recent a {
+  display: block;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: 17px;
+  line-height: 1.5;
+  padding: 12px 0;
+  border-bottom: 1px solid #d5dcd5;
+  color: #173734;
+}
+.recent a:hover {
+  text-decoration: underline;
+}
+.empty-map {
+  position: absolute;
+  z-index: 450;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fcfbf6ed;
+  color: #36544f;
+  font-size: 14px;
+  max-width: 85%;
+  width: max-content;
+  text-align: center;
+  padding: 8px 12px;
+  pointer-events: none;
+}
