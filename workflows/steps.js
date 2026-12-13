@@ -1,3 +1,4 @@
+import { ministryPrices } from "../scripts/moa.mjs";
 import { eventImpact, classifyArticles } from "../lib/article-impact.js";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -65,9 +66,13 @@ export async function readFeeds(day, stage, capture, cutoff, previous) {
 }
 export async function readMarket(day, stage, capture, previous) {
   "use step";
+  const ministry = await ministryPrices(day).catch(() => {
+    console.warn("MOA price feed unavailable", day);
+    return [];
+  });
   const hour = (new Date(capture).getUTCHours() + 6) % 24;
   if (stage !== "full" && (hour < 11 || (previous && hour % 3 !== 0)))
-    return [];
+    return ministry;
   // Limit concurrent requests to the department's public report form.
   const cities = Object.keys(markets),
     rows = [];
@@ -78,7 +83,7 @@ export async function readMarket(day, stage, capture, previous) {
     for (const r of responses)
       if (r.status === "fulfilled") rows.push(...r.value);
   }
-  return rows;
+  return mergePrices(rows, ministry);
 }
 export async function recentEvents(day) {
   "use step";

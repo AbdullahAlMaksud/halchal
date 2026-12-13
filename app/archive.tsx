@@ -167,6 +167,10 @@ export function Story({
     </Collapsible>
   );
 }
+const taka = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 3 });
+function range(min: number, max: number) {
+  return "৳" + taka.format(min) + (min === max ? "" : "–" + taka.format(max));
+}
 export function Markets({
   log,
   city,
@@ -180,42 +184,98 @@ export function Markets({
     log.articleLinks?.filter((a) =>
       /বাজারদর|বাজারে|দ্রব্যমূল্য|নিত্যপণ্য|দাম বে|দাম কম|খুচরা|মূল্যবৃদ্ধি/.test(a.title),
     ) ?? [];
-  const data =
-    log.prices?.filter((p) => p.city === city && p.day === log.day) ?? [];
+  const dayPrices = log.prices?.filter((p) => p.day === log.day) ?? [];
+  const data = dayPrices.filter((p) => p.city === city);
+  const portal = dayPrices.some((p) => p.city === "portal");
+  const agency = data.find((p) => p.provider === "moa");
+  const options: [string, string][] = places.map(([id, name]) => [id, name]);
+  if (portal) options.unshift(["portal", "পোর্টালের দর"]);
+  const available = places.filter(([id]) =>
+    dayPrices.some((p) => p.city === id),
+  );
   return (
     <section id="markets" className="archive-section">
       <header>
         <h2>বাজারদর</h2>
         <Choice
-          label="বিভাগীয় শহর"
+          label="বাজারদরের এলাকা"
           value={city}
           onChange={setCity}
-          options={places.map(([id, name]) => [id, name])}
+          options={options}
         />
       </header>
       <p>
         {dayTitle(log.day)} · খুচরা মূল্য · {bn(data.length)}/{bn(products.length)}{" "}
         পণ্যের দর পাওয়া গেছে
       </p>
+      {city === "portal" && (
+        <p className="price-note">
+          এ দর কোনো নির্দিষ্ট শহরের নয়। স্থানীয় খুচরা দর দেখতে শহর বাছুন।
+        </p>
+      )}
+      {!data.length && (
+        <p className="price-note">
+          নির্বাচিত শহরের জন্য এ দিনের খুচরা দর পাওয়া যায়নি।
+        </p>
+      )}
+      {!!available.length && (
+        <div className="city-prices">
+          <span>দর আছে</span>
+          {available.map(([id, name]) => (
+            <Button
+              key={id}
+              aria-pressed={city === id}
+              onClick={() => setCity(id)}
+            >
+              {name}
+            </Button>
+          ))}
+        </div>
+      )}
+      {agency && (
+        <a
+          className="market-source"
+          href={agency.source}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {agency.agency} · {agency.market} ↗
+        </a>
+      )}
       <ul className="price-list">
         {products.map((item) => {
           const p = data.find((p) => p.product === item.id);
           return (
             <li key={item.id}>
               <span>
-                {item.name} <small>/ {item.unit}</small>
+                {p?.alternative ? p.variety : item.name}{" "}
+                <small>/ {item.unit}</small>
+                {p?.variety && !p.alternative && (
+                  <small className="variety">{p.variety}</small>
+                )}
+                {p?.alternative && (
+                  <small className="variety">{item.name} এর বিকল্প</small>
+                )}
               </span>
               {p ? (
                 <div>
-                  <strong>
-                    ৳{bn(p.min)}
-                    {p.max !== p.min ? "–" + bn(p.max) : ""}
-                  </strong>
-                  <br />
-                  <a href={p.source} target="_blank" rel="noreferrer">
-                    {p.market} · {p.official ? "কৃষি বিপণন অধিদপ্তর" : "সংবাদসূত্র"}{" "}
-                    ↗
-                  </a>
+                  <strong>{range(p.min, p.max)}</strong>
+                  {p.provider === "moa" ? (
+                    p.product === "egg" &&
+                    p.original && (
+                      <small className="variety">
+                        {p.originalUnit} · {range(...p.original)}
+                      </small>
+                    )
+                  ) : (
+                    <>
+                      <br />
+                      <a href={p.source} target="_blank" rel="noreferrer">
+                        {p.market} ·{" "}
+                        {p.official ? "কৃষি বিপণন অধিদপ্তর" : "সংবাদসূত্র"} ↗
+                      </a>
+                    </>
+                  )}
                 </div>
               ) : (
                 <small>তথ্য পাওয়া যায়নি</small>

@@ -64,6 +64,12 @@ export type Log = {
     max: number;
     source: string;
     official: boolean;
+    provider?: "moa";
+    agency?: string;
+    variety?: string;
+    alternative?: boolean;
+    original?: [number, number];
+    originalUnit?: string;
   }[];
   articleLinks?: (Source & {
     title: string;

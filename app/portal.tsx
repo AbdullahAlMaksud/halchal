@@ -123,7 +123,17 @@ export default function Portal() {
     [prepared, setPrepared] = useState<File | null>(null);
   const reloadDay = useCallback(() => setRefresh((x) => x + 1), []);
   const [section, setSection] = useState<Section>("news");
-  const [city, setCity] = useState("dhaka");
+  const [chosenCity, setCity] = useState("");
+  const hasScroll = log?.prices?.some(
+    (p) => p.day === day && p.city === "portal",
+  );
+  const city =
+    chosenCity && chosenCity !== "portal"
+      ? chosenCity
+      : hasScroll
+        ? "portal"
+        : (log?.prices?.find((p) => p.day === day && p.city !== "portal")
+            ?.city ?? "dhaka");
   const [station, setStation] = useState("");
   const [maximized, setMaximized] = useState(false);
   const [highlight, setHighlight] = useState<string[]>([]);

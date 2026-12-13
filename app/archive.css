@@ -439,3 +439,54 @@
   display: block;
   width: 100%;
 }
+.city-prices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+  margin-block: 10px;
+}
+.city-prices span {
+  margin-right: 4px;
+  color: var(--muted);
+}
+.city-prices button {
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+}
+.city-prices button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.market-source {
+  display: block;
+  font-size: 14px;
+  margin: 10px 0 0;
+}
+#markets .price-note {
+  background: var(--paper);
+  border-left: 2px solid var(--rose);
+  padding: 7px 10px;
+}
+.price-list .variety {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.price-list li div {
+  flex-shrink: 0;
+}
+.price-list strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .price-list li {
+    font-size: 14px;
+    padding-inline: 0;
+  }
+  .price-list li div {
+    flex-shrink: 1;
+  }
+}

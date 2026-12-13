@@ -207,11 +207,20 @@ export function pressPrices(articles, day) {
   }
   return results;
 }
+// Prefer exact products before alternate varieties, then the ministry's retail report.
+function priority(p) {
+  return (
+    (p.alternative ? 0 : 4) +
+    (p.official ? 2 : 0) +
+    (p.provider === "moa" ? 1 : 0)
+  );
+}
 export function mergePrices(...groups) {
   const data = new Map();
   for (const p of groups.flat()) {
     const key = [p.city, p.product, p.day].join("|");
-    if (p.official || !data.get(key)?.official) data.set(key, p);
+    if (!data.has(key) || priority(p) >= priority(data.get(key)))
+      data.set(key, p);
   }
   return [...data.values()];
 }

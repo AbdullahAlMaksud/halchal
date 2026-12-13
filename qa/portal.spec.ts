@@ -330,3 +330,49 @@ test("logo fills the initial viewport, respects motion preferences and never rea
     await expect(page.locator(".launch")).toHaveCount(0);
   }
 });
+test("retail summary is distinct from available and missing city reports", async ({
+  page,
+}) => {
+  await page.route("**/api/editions/*", async (route) => {
+    const day = route.request().url().split("/").pop()!;
+    const log = sampleLog(day)!;
+    const egg = {
+      day,
+      product: "egg",
+      market: "পোর্টালের খুচরা দর",
+      unit: "পিস",
+      min: 10.5,
+      max: 11.375,
+      official: true,
+      provider: "moa" as const,
+      source:
+        "https://moa-services.com/market-directory/market-daily-price-report",
+      agency: "কৃষি বিপণন অধিদপ্তর",
+      originalUnit: "৪ পিছ",
+      original: [42, 45.5] as [number, number],
+    };
+    log.prices = [
+      { ...egg, city: "portal" },
+      {
+        ...egg,
+        city: "sylhet",
+        market: "সিলেট সদর বাজার",
+        min: 11,
+        max: 12,
+        original: [44, 48],
+      },
+    ];
+    await route.fulfill({ json: log });
+  });
+  await page.goto("/#markets");
+  const panel = page.locator("#markets");
+  await expect(panel.locator(".price-list strong")).toHaveText("৳১০.৫–১১.৩৭৫");
+  await expect(panel).toContainText("কোনো নির্দিষ্ট শহরের নয়");
+  await panel.locator(".city-prices button").click();
+  await expect(panel.locator(".price-list strong")).toHaveText("৳১১–১২");
+  await expect(panel).toContainText("সিলেট সদর বাজার");
+  await panel.getByRole("combobox").click();
+  await page.getByRole("option", { name: "ঢাকা", exact: true }).click();
+  await expect(panel.locator(".price-list strong")).toHaveCount(0);
+  await expect(panel.locator(".price-note")).toContainText("দর পাওয়া যায়নি");
+});
