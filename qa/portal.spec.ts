@@ -143,12 +143,14 @@ test("unlinked reports remain readable before event confirmation", async ({
     log.articleLinks = [
       {
         url: "https://example.org/national/report",
-        publisher: "দেশ",
+        publisher: "ঢাকা পোস্ট",
+        channel: "feed",
         title: "দেশের সংবাদ",
       },
       {
         url: "https://example.org/world/report",
-        publisher: "বিশ্ব",
+        publisher: "ঢাকা পোস্ট",
+        channel: "operator",
         title: "বিশ্বের সংবাদ",
       },
     ];
@@ -163,6 +165,16 @@ test("unlinked reports remain readable before event confirmation", async ({
   await expect(page.locator(".recent a")).toHaveText(/বিশ্বের সংবাদ/);
   await expect(page.locator(".tally")).toContainText("০টি ঘটনা");
   await expect(page.locator(".story")).toHaveCount(0);
+  await page.getByRole("button", { name: "বিশ্লেষণ", exact: true }).click();
+  const source = page
+    .locator(".publishers li")
+    .filter({ hasText: "ঢাকা পোস্ট" });
+  await expect(source).toContainText("পোর্টাল ফিড · ১টি লিংক");
+  await expect(source).toContainText("অপারেটরের সংযোজন · ১টি লিংক");
+  await source.locator(".source-open").click();
+  await expect(page.getByLabel("সংবাদমাধ্যম", { exact: true })).toHaveValue(
+    "ঢাকা পোস্ট",
+  );
 });
 test("only the reading pane scrolls on desktop in all five sections", async ({
   page,

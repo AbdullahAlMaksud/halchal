@@ -26,8 +26,11 @@ export default function SourcePanel({
         <h2 id="source-heading">খবরের উৎস</h2>
         {checkedAt && (
           <span>
-            {usePilot ? "পাইলটের প্রকৃত উৎস পরীক্ষা" : "এই সংস্করণের সংগ্রহ"} ·{" "}
+            {usePilot ? "পাইলটের প্রকৃত উৎস পরীক্ষা" : "মূল সংগ্রহ"} ·{" "}
             {dayTitle(day)} · {clock(checkedAt)}
+            {!usePilot && log?.linksUpdated && (
+              <> · লিংক হালনাগাদ {clock(log.linksUpdated)}</>
+            )}
           </span>
         )}
       </div>
@@ -42,8 +45,12 @@ export default function SourcePanel({
                   linked.set(source.url, event.title);
           const originals =
             log?.articleLinks?.filter((a) => a.publisher === p.name) ?? [];
+          const feeds = originals.filter((a) => a.channel === "feed").length;
+          const manual = originals.filter(
+            (a) => a.channel === "operator",
+          ).length;
           const status = !report
-            ? linked.size
+            ? linked.size || originals.length
               ? "আর্কাইভে ব্যবহৃত"
               : "নির্ধারিত উৎস"
             : report.status === "error"
@@ -71,6 +78,16 @@ export default function SourcePanel({
                   <span> · HTTP 403</span>
                 )}
               </div>
+              {feeds > 0 && (
+                <div className="source-meta">
+                  পোর্টাল ফিড · {bn(feeds)}টি লিংক
+                </div>
+              )}
+              {manual > 0 && (
+                <div className="source-meta">
+                  অপারেটরের সংযোজন · {bn(manual)}টি লিংক
+                </div>
+              )}
               {(originals.length > 0 || linked.size > 0) && (
                 <button className="source-open" onClick={() => select(p.name)}>
                   প্রতিবেদন দেখুন ({bn(originals.length || linked.size)})
