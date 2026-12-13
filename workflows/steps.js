@@ -301,14 +301,46 @@ export async function publish(
   });
 
   const table = db.from("daily_logs");
-  const revision = context.revision + 1;
+  let revision = context.revision + 1;
   const write = context.revision
     ? table
         .update({ snapshot, revision })
         .eq("day", day)
         .eq("revision", context.revision)
     : table.insert({ day, snapshot, revision });
-  const result = await write.select("day").maybeSingle();
+  let result = await write.select("day").maybeSingle();
+  // A link-only update can occur during a batch. Merge only on an unchanged edition.
+  for (
+    let attempt = 0;
+    attempt < 3 &&
+    (result.error?.code === "23505" || (!result.error && !result.data));
+    attempt++
+  ) {
+    const { data } = await db
+      .from("daily_logs")
+      .select("snapshot,revision")
+      .eq("day", day)
+      .maybeSingle();
+    if (
+      !data ||
+      data.snapshot.linkRevision !== data.revision ||
+      data.snapshot.linkBase > context.revision
+    )
+      break;
+    snapshot.articleLinks = combineLinks(
+      data.snapshot.articleLinks,
+      snapshot.articleLinks,
+    );
+    snapshot.linksUpdated = data.snapshot.linksUpdated;
+    revision = data.revision + 1;
+    result = await db
+      .from("daily_logs")
+      .update({ snapshot, revision })
+      .eq("day", day)
+      .eq("revision", data.revision)
+      .select("day")
+      .maybeSingle();
+  }
   if (result.error?.code === "23505" || (!result.error && !result.data)) {
     const { data } = await db
       .from("daily_logs")

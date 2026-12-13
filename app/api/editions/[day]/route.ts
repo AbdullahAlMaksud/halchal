@@ -47,6 +47,7 @@ function publicEdition(s: Log): Log {
     stage: s.stage,
     cutoff: s.cutoff,
     updated: s.updated,
+    linksUpdated: s.linksUpdated,
     analysis: s.analysis,
     events: s.events.map(
       ({
@@ -112,7 +113,8 @@ function publicEdition(s: Log): Log {
       rain,
     })),
     articleLinks: s.articleLinks?.map(
-      ({ url, title, publisher, publishedAt, events }) => ({
+      ({ url, title, publisher, publishedAt, events, channel }) => ({
+        channel,
         publishedAt,
         events: events?.map(({ day, id, title }) => ({ day, id, title })),
         url,

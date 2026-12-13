@@ -1,4 +1,4 @@
-name: Bangladesh daily archive
+name: Halchal daily archive
 on:
   workflow_dispatch:
     inputs:

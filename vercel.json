@@ -10,6 +10,11 @@
       "schedule": "15 1 * * *",
       "path": "/api/schedule/final",
       "requestMethod": "GET"
+    },
+    "headlines": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/schedule/headlines",
+      "requestMethod": "GET"
     }
   }
 }

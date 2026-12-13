@@ -49,6 +49,7 @@ export type Log = {
   stage: "partial" | "full";
   cutoff: string;
   updated: string;
+  linksUpdated?: string;
   events: NewsEvent[];
   weather: WeatherPoint[];
   analysis?: "collected" | "complete" | "partial";
@@ -66,6 +67,7 @@ export type Log = {
   }[];
   articleLinks?: (Source & {
     title: string;
+    channel?: "feed" | "operator";
     events?: { id: string; title: string; day: string }[];
   })[];
   sourceReports?: {
@@ -116,7 +118,7 @@ export const metricNames = {
   min: "সর্বনিম্ন তাপমাত্রা",
 };
 export const unit = (m: Metric) => (m === "rain" ? " মিমি" : " °সে");
-export const noNewsColor = "#deded9";
+export const noNewsColor = "#cbdcd3";
 export function districtColor(events: Pick<NewsEvent, "impact">[]) {
   if (!events.length) return noNewsColor;
   const impacts = new Set(events.map((event) => event.impact));

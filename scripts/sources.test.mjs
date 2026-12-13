@@ -64,7 +64,7 @@ test("collection admits overnight publications and excludes blocked, off-host, s
     result.articles.map((a) => a.url),
     [origin + "/good"],
   );
-  assert.equal(result.reports.length, 9);
+  assert.equal(result.reports.length, 12);
   assert.equal(result.reports.find((r) => r.host === host).received, 1);
   assert.ok(
     result.reports

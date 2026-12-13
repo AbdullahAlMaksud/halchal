@@ -71,10 +71,12 @@ export function Story({
   item: e,
   day,
   opened,
+  highlight,
 }: {
   item: NewsEvent;
   day: string;
   opened: boolean;
+  highlight: (ids: string[]) => void;
 }) {
   const location = e.national
     ? "সারা দেশ"
@@ -84,7 +86,15 @@ export function Story({
           .map((id: string) => names[id] || id)
           .join(", ");
   return (
-    <details className="story" id={"event-" + e.id} open={opened || undefined}>
+    <details
+      onMouseEnter={() => highlight(idsOf(e))}
+      onMouseLeave={() => highlight([])}
+      onFocus={() => highlight(idsOf(e))}
+      onBlur={() => highlight([])}
+      className="story"
+      id={"event-" + e.id}
+      open={opened || undefined}
+    >
       <summary>
         <span className="kicker">
           <b style={{ color: colors[e.impact] }}>● {label[e.impact]}</b>{" "}
@@ -105,6 +115,7 @@ export function Story({
           {e.countries?.length || e.global ? "(স্থানীয় তারিখ)" : ""}
           {e.occurredAt && " · বাংলাদেশে " + timestamp(e.occurredAt)}
         </p>
+        {e.score != null && <p>প্রভাবের স্কোর · {bn(e.score)} / ১০০</p>}
         {e.summary && <p>প্রভাবের কারণ · {e.reason}</p>}
         {e.sources.map((s) => (
           <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
@@ -139,8 +150,15 @@ export function Story({
     </details>
   );
 }
-export function Markets({ log }: { log: Log }) {
-  const [city, setCity] = useState("dhaka");
+export function Markets({
+  log,
+  city,
+  setCity,
+}: {
+  log: Log;
+  city: string;
+  setCity: (id: string) => void;
+}) {
   const news =
     log.articleLinks?.filter((a) =>
       /বাজারদর|বাজারে|দ্রব্যমূল্য|নিত্যপণ্য|দাম বে|দাম কম|খুচরা|মূল্যবৃদ্ধি/.test(a.title),
@@ -226,15 +244,17 @@ export function Links({
     [free, setFree] = useState(false),
     [limit, setLimit] = useState(20);
   const all = log.articleLinks ?? [];
-  const rows = all.filter(
-    (a) =>
-      (!publisher || publisher === a.publisher) &&
-      (!free || !a.events?.length) &&
-      a.title
-        .normalize()
-        .toLowerCase()
-        .includes(query.normalize().trim().toLowerCase()),
-  );
+  const rows = [...all]
+    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+    .filter(
+      (a) =>
+        (!publisher || publisher === a.publisher) &&
+        (!free || !a.events?.length) &&
+        a.title
+          .normalize()
+          .toLowerCase()
+          .includes(query.normalize().trim().toLowerCase()),
+    );
   return (
     <section className="archive-section" id="links">
       <header>
@@ -288,7 +308,14 @@ export function Links({
         <article key={a.url} className="report-link">
           <small>
             {a.publisher} · {a.publishedAt ? clock(a.publishedAt) : "সময় অজানা"}{" "}
-            · {a.events?.length ? "ঘটনার সঙ্গে যুক্ত" : "অসংযুক্ত"}
+            ·{" "}
+            {a.events?.length
+              ? "ঘটনার সঙ্গে যুক্ত"
+              : a.channel === "operator"
+                ? "অপারেটরের সংযোজন"
+                : a.channel === "feed"
+                  ? "পোর্টাল ফিড"
+                  : "অসংযুক্ত"}
           </small>
           <a target="_blank" rel="noreferrer" href={a.url}>
             {a.title} ↗

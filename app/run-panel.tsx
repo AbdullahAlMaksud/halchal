@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 type Props = { day: string; token: string; done: () => void };
 export default function RunPanel({ day, token, done }: Props) {
-  const storage = "dinchitra:run:" + day;
+  const storage = "halchal:run:" + day;
   const [run, setRun] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);

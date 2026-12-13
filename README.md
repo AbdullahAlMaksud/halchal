@@ -1,6 +1,6 @@
-# Dinchitro — A daily archive of Bangladesh and world events
+# Halchal — A daily archive of Bangladesh and world events
 
-Dinchitro (দিনচিত্র) is a public, Bengali-language archive of Bangladesh and world news, retail prices and local weather. Pick a date to see where events happened, how they affected people, and what the weather was like across the country's eight divisions. Each news entry links to the original reporting.
+Halchal (হালচাল) is a public, Bengali-language archive of Bangladesh and world news, retail prices and local weather. Pick a date to see where events happened, how they affected people, and what the weather was like across the country's eight divisions. Each news entry links to the original reporting.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react)](https://react.dev/)
@@ -9,7 +9,7 @@ Dinchitro (দিনচিত্র) is a public, Bengali-language archive of Ba
 [![Vercel](https://img.shields.io/badge/Vercel-Workflow-black?style=for-the-badge&logo=vercel)](https://vercel.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-**[Open the live archive](https://dinchitro.abdullahalmaksud.com/)**
+**[Open the live archive](https://halchal.abdullahalmaksud.com/)**
 
 ---
 
@@ -33,14 +33,14 @@ Dinchitro (দিনচিত্র) is a public, Bengali-language archive of Ba
 
 Anyone can browse today's published edition or revisit an earlier day without signing in. Preliminary editions show the information cutoff so readers can tell how much of the day is covered. The next morning's workflow prepares the full edition. Invited operators can also sign in with Google and start a run for a selected date.
 
-Dinchitro collects links from nine outlets: Prothom Alo, The Daily Star, Naya Diganta, Kaler Kantho, The Business Standard, BBC Bangla, Jugantor, Ittefaq and Ajker Patrika. The portal shows what each source contributed and flags gaps in coverage. [Publisher registry](lib/publishers.json)
+Halchal checks twelve registered news outlets. The portal shows what each source contributed and flags gaps in coverage. [Publisher registry](lib/publishers.json)
 
 ---
 
 ## Project Architecture
 
 ```text
-dinchitro/
+halchal/
 ├── app/            # Next.js portal, calendar, maps, charts and source panels
 │   └── api/        # Public editions, invite-only manual runs and cron endpoints
 ├── lib/            # Impact rubric, weather interpolation and PNG export
@@ -63,9 +63,10 @@ dinchitro/
 
 ## Features
 
-- **Daily news maps.** Switch between Bangladesh and the world. Closing the map combines both sets of events. Mobile starts with the combined archive. Explore 64 districts. A pin identifies a verified location. When only the district is known, its boundary is highlighted. Stories with national scope appear in a separate view. The sidebar gives the impact assessment and original article links.
+- **Daily news maps.** On desktop, the date and the map stay in place. The reading pane scrolls independently. [Design notes](docs/experience-bn.md) Switch between Bangladesh and the world. Closing the map combines both sets of events. Mobile starts with the combined archive. Explore 64 districts. A pin identifies a verified location. When only the district is known, its boundary is highlighted. Stories with national scope appear in a separate view. The sidebar gives the impact assessment and original article links.
 - **Reports and corrections.** Reports are grouped by publication day in Dhaka. Events use the local date of occurrence. Each URL is counted once per edition, including unlinked reports. A report can support multiple events. The same event can appear in several regions. Pending corrections retain the original account until a direct authority or two independent publishers corroborate the change.
 - **Market prices.** Twelve retail products across eight divisional cities. Collection checks the Department of Agricultural Marketing report first. An explicitly dated retail quote from a supported publisher can fill a missing cell. Missing values remain blank. No district or national average is substituted.
+- **Rapid links.** The headline job reads permitted publisher feeds every 15 minutes. Feed-only links can appear before their event is verified. Operators can use the form in সব সংবাদ to add a supported article URL, headline and publication timestamp in Dhaka time. The endpoint checks operator access and publisher host, and does not fetch operator-entered URLs. Repeating a link for a day leaves the existing entry intact.
 - **Human-impact scoring.** The pie chart shows the share of positive, negative, mixed and undetermined events. Flip to the line chart to see how many events received each score. Several articles can support a single event.
 - **Weather heatmaps.** Switch between maximum temperature, minimum temperature and rainfall. Eight divisional reference points supply model values. Inverse-distance weighting estimates the field between available points, and the legend gives the units.
 - **Shareable editions.** Export the selected news or weather map as a PNG with the date, statistics and attribution.
@@ -92,7 +93,7 @@ Mixed and undetermined events count toward the day's totals and carry no numeric
 | Collection and verification | Node.js, Cloudflare Workers AI and optional Tavily searches for gaps in geographic coverage |
 | Weather | Open-Meteo, with eight reference locations and a shared color scale for web and PNG |
 | Database and operator access | Supabase PostgreSQL, row-level security and Google OAuth |
-| Hosting and automation | Vercel Functions, Cron and Workflow |
+| Hosting and automation | Vercel Functions, Schedules and Workflow |
 | Development and tests | npm, Node.js test runner, PGlite and Playwright with Chrome |
 
 ---
@@ -106,8 +107,8 @@ Use Node.js 24 and npm for local development. The local demo includes seven days
 ### Local setup
 
 ```bash
-git clone https://github.com/AbdullahAlMaksud/dinchitro.git
-cd dinchitro
+git clone https://github.com/AbdullahAlMaksud/halchal.git
+cd halchal
 npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
@@ -192,8 +193,8 @@ The [private PostgreSQL projection](supabase/edition-v2.sql) can be installed by
 
 Original application code and documentation are distributed under the [MIT License](LICENSE). Third-party materials retain their own terms.
 
-- **Map data and logo.** District geometry and the boundary-derived logo use Bangladesh Bureau of Statistics and OCHA data via geoBoundaries under CC BY 3.0 IGO. [Sources, adaptations and attribution](public/map-attribution.txt)
-- **Fonts.** Noto Serif Bengali and Inter are distributed under the SIL Open Font License. [Noto Serif Bengali notice](public/font/NotoSerifBengali-OFL.txt) · [Inter notice](public/font/Inter-OFL.txt)
+- **Map data and logo.** District boundaries use Bangladesh Bureau of Statistics and OCHA data via geoBoundaries under CC BY 3.0 IGO. [Sources, adaptations and attribution](public/map-attribution.txt)
+- **Fonts.** Noto Sans Bengali, Noto Serif Bengali and Inter are distributed under the SIL Open Font License. [Noto Serif Bengali notice](public/font/NotoSerifBengali-OFL.txt) · [Inter notice](public/font/Inter-OFL.txt)
 - **Reporting and weather.** Original reporting belongs to the respective publishers. Weather data is supplied by Open-Meteo. [Open-Meteo terms](https://open-meteo.com/en/terms)
 
 ---

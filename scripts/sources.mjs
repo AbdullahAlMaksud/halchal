@@ -11,7 +11,7 @@ const places = {
   Rangpur: "রংপুর",
   Sylhet: "সিলেট",
 };
-const agent = "BangladeshDailyAtlas";
+const agent = "Halchal";
 const articleLimit = 12;
 
 function timeWindow(day, cutoff) {
@@ -561,4 +561,95 @@ export async function gapSearch(day, division, cutoff) {
     issues.push("Tavily: " + error.message);
   }
   return { articles, issues: [...new Set(issues)] };
+}
+// Link-only collection. Headlines are never passed to event review without page evidence.
+export async function collectHeadlines(day, cutoff) {
+  const window = timeWindow(day, cutoff);
+  const sources = publishers.filter((p) => p.fast);
+  const results = await Promise.allSettled(
+    sources.map(async (publisher) => {
+      const rules = await loadRules(publisher);
+      if (!allowed(publisher.map, rules)) throw new Error("Feed unavailable");
+      const { body } = await request(
+        "https://" + publisher.host + publisher.map,
+        4500000,
+      );
+      return entries(body, publisher, window)
+        .filter(
+          (item) =>
+            allowed(new URL(item.url).pathname, rules) &&
+            item.url.length <= 2048,
+        )
+        .map((item) => ({
+          url: item.url,
+          title: item.title.slice(0, 300),
+          publisher: publisher.name,
+          publishedAt: new Date(item.time).toISOString(),
+          collectedAt: cutoff,
+          channel: "feed",
+          events: [],
+        }));
+    }),
+  );
+  return {
+    links: results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+    failed: sources
+      .filter((_, i) => results[i].status === "rejected")
+      .map((s) => s.name),
+  };
+}
+export function operatorLink(input, now = new Date()) {
+  if (
+    typeof input?.url !== "string" ||
+    input.url.length > 2048 ||
+    typeof input.title !== "string" ||
+    !input.title.trim() ||
+    input.title.length > 300
+  )
+    return null;
+  let page;
+  try {
+    page = new URL(input.url);
+  } catch {
+    return null;
+  }
+  const host = page.hostname.replace(/^www\./, "");
+  const publisher = [
+    ...publishers,
+    { name: "জাগো নিউজ", host: "www.jagonews24.com" },
+    { name: "বাংলানিউজ২৪", host: "www.banglanews24.com" },
+    { name: "সময় সংবাদ", host: "www.somoynews.tv" },
+    { name: "কালবেলা", host: "www.kalbela.com" },
+  ].find((p) => p.host.replace(/^www\./, "") === host);
+  if (
+    !publisher ||
+    page.protocol !== "https:" ||
+    page.username ||
+    page.password ||
+    page.port
+  )
+    return null;
+  page.hostname = publisher.host;
+  for (const key of [...page.searchParams.keys()])
+    if (/^(utm_.+|fbclid|gclid)$/i.test(key)) page.searchParams.delete(key);
+  const url = canonical(page.href, publisher);
+  if (!url || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(input.publishedAt))
+    return null;
+  const date = new Date(input.publishedAt + ":00+06:00");
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date > now ||
+    new Date(date.getTime() + 21600000).toISOString().slice(0, 16) !==
+      input.publishedAt
+  )
+    return null;
+  return {
+    url,
+    publisher: publisher.name,
+    title: input.title.trim(),
+    publishedAt: date.toISOString(),
+    collectedAt: now.toISOString(),
+    channel: "operator",
+    events: [],
+  };
 }

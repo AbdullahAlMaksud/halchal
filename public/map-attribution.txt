@@ -20,7 +20,7 @@ https://doi.org/10.1371/journal.pone.0231866
 This adaptation replaces feature metadata with ASCII district IDs, normalized English district names, Bengali names and division assignments. Coordinates are carried through from the simplified source GeoJSON.
 Bengali names and district-to-division assignments reference the Bangladesh National Portal district list:
 https://bangladesh.gov.bd/views/district-list
-The Dinchitra logo uses a simplified silhouette derived from these district boundaries.
+The Halchal logo was supplied by the project owner.
 Copyright 2013-2019 Michael Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose

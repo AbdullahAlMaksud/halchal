@@ -51,5 +51,23 @@
     "articlePrefix": "/bengali/articles/",
     "feedHost": "feeds.bbci.co.uk",
     "format": "rss"
+  },
+  {
+    "name": "বাংলা ট্রিবিউন",
+    "host": "www.banglatribune.com",
+    "map": "/news-sitemap.xml",
+    "fast": true
+  },
+  {
+    "name": "বিডিনিউজ টোয়েন্টিফোর",
+    "host": "bangla.bdnews24.com",
+    "map": "/news_sitemap.xml",
+    "fast": true
+  },
+  {
+    "name": "ঢাকা পোস্ট",
+    "host": "www.dhakapost.com",
+    "map": "/sitemaps/news-sitemap.xml",
+    "fast": true
   }
 ]

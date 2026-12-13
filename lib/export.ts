@@ -54,10 +54,10 @@ export async function exportImage(
     ctx.fillText(s, x, y);
   };
   const logo = new Image();
-  logo.src = "/dinchitra.svg";
+  logo.src = "/halchal.svg";
   await logo.decode();
   ctx.drawImage(logo, 58, 36, 48, 48);
-  txt("দিনচিত্র  /  বাংলাদেশ", 124, 75, 30);
+  txt("হালচাল  /  বাংলাদেশ", 124, 75, 30);
   txt(
     mode === "news" ? "নথিভুক্ত ঘটনার প্রভাব" : "আবহাওয়া · " + metricNames[metric],
     58,
@@ -266,7 +266,7 @@ export async function exportImage(
   );
   return new File(
     [blob],
-    "dinchitra-" + log.day + "-" + mode + "-" + log.stage + ".png",
+    "halchal-" + log.day + "-" + mode + "-" + log.stage + ".png",
     { type: "image/png" },
   );
 }

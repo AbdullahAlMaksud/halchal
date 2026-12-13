@@ -1,4 +1,5 @@
 "use client";
+import AddLink from "./add-link";
 import { RecentReports, Story, Markets, Links } from "./archive";
 import { idsOf, ranked, regionOf } from "../lib/edition.js";
 import areas from "../scripts/district-index.json";
@@ -6,7 +7,33 @@ type Scope = "bd" | "world" | "all";
 import dynamic from "next/dynamic";
 import { Calendar } from "./ui/calendar";
 import RunPanel from "./run-panel";
-import { impactRubric } from "../lib/impact-score.js";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleUserRound,
+  Clock3,
+  CloudSun,
+  ChartNoAxesCombined,
+  Globe2,
+  Info,
+  LibraryBig,
+  LocateFixed,
+  LogOut,
+  Map as MapIcon,
+  MapPin,
+  MapPinned,
+  Maximize2,
+  Minimize2,
+  Newspaper,
+  PanelRightClose,
+  Share2,
+  ShoppingBasket,
+  Store,
+  X,
+} from "lucide-react";
 import DayGraph from "./day-graph";
 import ImpactChart from "./impact-chart";
 import { weatherStops } from "../lib/weather-heat";
@@ -17,7 +44,6 @@ import {
   bn,
   clock,
   colors,
-  counts,
   dayTitle,
   dhakaDay,
   label,
@@ -38,88 +64,25 @@ const MapView = dynamic(() => import("./map"), { ssr: false });
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const client = url && key ? createClient(url, key) : null;
+type Section = "news" | "links" | "markets" | "weather" | "report";
 type Selection = {
-  type:
-    | "event"
-    | "district"
-    | "weather"
-    | "article"
-    | "publisher"
-    | "division"
-    | "impact"
-    | "scope";
+  type: "district" | "division" | "event" | "national";
   id: string;
 } | null;
 const impacts = Object.keys(label) as Impact[];
-function Icon({ name }: { name: "pin" | "share" | "sun" }) {
-  const shapes = {
-    pin: (
-      <>
-        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
-        <circle cx="12" cy="10" r="2.5" />
-      </>
-    ),
-    share: (
-      <>
-        <path d="M12 15V2m-5 5 5-5 5 5M4 13v7h16v-7" />
-      </>
-    ),
-    sun: (
-      <>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
-      </>
-    ),
-  };
-  return (
-    <svg
-      aria-hidden="true"
-      width="19"
-      height="19"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    >
-      {shapes[name]}
-    </svg>
-  );
-}
-function EventItem({ item }: { item: NewsEvent }) {
-  return (
-    <article className="event">
-      <div className="event-head">
-        <span style={{ color: colors[item.impact] }}>
-          ● {label[item.impact]}
-        </span>
-        <b>
-          {item.score === null ? "সংখ্যাগত স্কোর নেই" : bn(item.score) + " / ১০০"}
-        </b>
-      </div>
-      <h3>{item.title}</h3>
-      <p>{item.reason}</p>
-      {item.tier && item.tier in impactRubric && (
-        <small>
-          স্কোরের ভিত্তি ·{" "}
-          {impactRubric[item.tier as keyof typeof impactRubric].label}
-        </small>
-      )}
-      {item.sources.length > 0 && (
-        <ul className="event-source-links" aria-label="মূল প্রতিবেদনের লিংক">
-          {item.sources.map((s) => (
-            <li key={s.url}>
-              <a href={s.url} rel="noopener noreferrer" target="_blank">
-                {s.publisher} · বিস্তারিত পড়ুন<span aria-hidden="true"> ↗</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
-  );
-}
+const sections = [
+  ["news", "দিনের খবর", Newspaper],
+  ["links", "সব সংবাদ", LibraryBig],
+  ["markets", "বাজারদর", ShoppingBasket],
+  ["weather", "আবহাওয়া", CloudSun],
+  ["report", "বিশ্লেষণ", ChartNoAxesCombined],
+] as const;
+const initialSection = (): Section => {
+  const hash = location.hash.slice(1);
+  return hash === "daily-report" || hash === "sources"
+    ? "report"
+    : (sections.find(([key]) => key === hash)?.[0] ?? "news");
+};
 export default function Portal() {
   const [day, setDay] = useState(""),
     [mapOpen, setMapOpen] = useState(false),
@@ -128,7 +91,6 @@ export default function Portal() {
     [focusId, setFocusId] = useState(""),
     [publisher, setPublisher] = useState(""),
     [worldGeo, setWorldGeo] = useState<Boundaries | null>(null),
-    [mode, setMode] = useState<Mode>("news"),
     [metric, setMetric] = useState<Metric>("max"),
     [geo, setGeo] = useState<Boundaries | null>(null),
     [log, setLog] = useState<Log | null>(null),
@@ -148,9 +110,105 @@ export default function Portal() {
     [shareMsg, setShareMsg] = useState(""),
     [prepared, setPrepared] = useState<File | null>(null);
   const reloadDay = useCallback(() => setRefresh((x) => x + 1), []);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const trigger = useRef<HTMLElement | SVGElement | null>(null);
+  const [section, setSection] = useState<Section>("news");
+  const [city, setCity] = useState("dhaka");
+  const [station, setStation] = useState("");
+  const [maximized, setMaximized] = useState(false);
+  const [highlight, setHighlight] = useState<string[]>([]);
+  const [reset, setReset] = useState(0);
+  const mode: Mode = section === "weather" ? "weather" : "news";
+  const localOnly = section === "weather" || section === "markets";
+  const world = !localOnly && scope === "world";
+  const activeGeo = world ? worldGeo : geo;
+  const pane = useRef<HTMLDivElement>(null);
+  const calendarRef = useRef<HTMLDialogElement>(null);
+  const focusMap = useRef<HTMLButtonElement>(null);
   const mapCard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const restore = () => {
+      setSection(initialSection());
+      setChoice(null);
+      setPublisher("");
+      setMaximized(false);
+    };
+    restore();
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || calendarRef.current?.open) return;
+      if (maximized) {
+        setMaximized(false);
+        focusMap.current?.focus();
+        return;
+      }
+      setChoice(null);
+      setStation("");
+      setHighlight([]);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [maximized]);
+  useEffect(() => {
+    pane.current?.scrollTo(0, 0);
+    setHighlight([]);
+  }, [day, section, scope, choice, impact, station]);
+  useEffect(() => {
+    if (!shareMsg) return;
+    const timer = setTimeout(() => setShareMsg(""), 4500);
+    return () => clearTimeout(timer);
+  }, [shareMsg]);
+  function navigate(next: Section) {
+    if (next !== section) {
+      const path = new URL(location.href);
+      path.hash = next;
+      path.searchParams.delete("event");
+      history.pushState(null, "", path);
+    }
+    setSection(next);
+    setMaximized(false);
+    setChoice(null);
+    setPublisher("");
+    setStation("");
+    setFocusId("");
+    setImpact("all");
+    setHighlight([]);
+    pane.current?.scrollTo(0, 0);
+  }
+  function choose(
+    type: "district" | "event" | "weather" | "markets",
+    id: string,
+  ) {
+    setMaximized(false);
+    if (type === "weather") setStation(id);
+    else if (type === "markets") setCity(id);
+    else {
+      if (section !== "news") navigate("news");
+      setChoice((old) =>
+        old?.type === type && old.id === id ? null : { type, id },
+      );
+    }
+    if (matchMedia("(max-width:900px)").matches)
+      requestAnimationFrame(() =>
+        pane.current?.scrollIntoView({ block: "start" }),
+      );
+  }
+  function region(next: Scope) {
+    setScope(next);
+    setChoice(null);
+    setImpact("all");
+    setFocusId("");
+    if (section === "links") navigate("news");
+  }
+  function toggleMap() {
+    setMaximized(false);
+    setMapOpen(!mapOpen);
+    setScope(mapOpen ? "all" : "bd");
+    setChoice(null);
+    setStation("");
+    setHighlight([]);
+  }
   useEffect(() => {
     const target = new URL(location.href).searchParams.get("event");
     const desktop = !target && matchMedia("(min-width: 901px)").matches;
@@ -208,7 +266,6 @@ export default function Portal() {
     };
   }, [accountId, refresh]);
   useEffect(() => {
-    const world = scope === "world";
     if (!mapOpen || (world ? worldGeo : geo)) return;
     setMapError("");
     const controller = new AbortController();
@@ -226,7 +283,7 @@ export default function Portal() {
           setMapError("মানচিত্র লোড হয়নি। পৃষ্ঠা পুনরায় খুলুন।"),
       );
     return () => controller.abort();
-  }, [mapOpen, scope, geo, worldGeo]);
+  }, [mapOpen, world, geo, worldGeo]);
   useEffect(() => {
     if (log && focusId)
       document
@@ -238,7 +295,7 @@ export default function Portal() {
     window.addEventListener("focus", focus);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") focus();
-    }, 3600000);
+    }, 300000);
     return () => {
       window.removeEventListener("focus", focus);
       clearInterval(timer);
@@ -256,7 +313,9 @@ export default function Portal() {
     setStatus("লোড হচ্ছে…");
     async function loadEdition() {
       try {
-        const response = await fetch("/api/editions/" + day, {
+        // Operators must see a just-published link even while the public copy is cached.
+        const query = permitted ? "?refresh=" + Date.now() : "";
+        const response = await fetch("/api/editions/" + day + query, {
           signal: controller.signal,
           credentials: "omit",
         });
@@ -272,50 +331,11 @@ export default function Portal() {
     }
     void loadEdition();
     return () => controller.abort();
-  }, [day, demo, refresh]);
+  }, [day, demo, refresh, permitted]);
   useEffect(() => {
     setPrepared(null);
     setShareMsg("");
   }, [mode, metric, log]);
-  const closeDrawer = useCallback(() => {
-    setChoice(null);
-    trigger.current?.focus({ preventScroll: true });
-  }, []);
-  useEffect(() => {
-    if (!choice) return;
-    closeButton.current?.focus({ preventScroll: true });
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [choice, closeDrawer]);
-  const choose = (type: NonNullable<Selection>["type"], id: string) => {
-    if (!choice)
-      trigger.current = document.activeElement as
-        HTMLElement | SVGElement | null;
-    setChoice({ type, id });
-  };
-  const showOnMap = (type: NonNullable<Selection>["type"], id: string) => {
-    if (type === "publisher") {
-      setPublisher(id);
-      document.getElementById("links")?.scrollIntoView();
-      return;
-    }
-    if (type === "impact") {
-      setImpact(id as Impact);
-      setChoice(null);
-      window.scrollTo(0, 0);
-      return;
-    }
-    setMode("news");
-    setScope("bd");
-    setMapOpen(true);
-    choose(type, id);
-    requestAnimationFrame(() =>
-      mapCard.current?.scrollIntoView({ block: "start", behavior: "instant" }),
-    );
-  };
   const login = async () => {
     if (day) sessionStorage.setItem("return-day", day);
     const result = await client?.auth.signInWithOAuth({
@@ -362,15 +382,14 @@ export default function Portal() {
       setExporting(false);
     }
   }
-  const calendarRef = useRef<HTMLDetailsElement>(null);
   const changeDay = (value: string) => {
     setDay(value);
     setChoice(null);
     setPublisher("");
     setFocusId("");
-    if (calendarRef.current) calendarRef.current.open = false;
+    calendarRef.current?.close();
     const path = new URL(location.href);
-    path.hash = "";
+    path.hash = section;
     path.searchParams.set("day", value);
     path.searchParams.delete("event");
     history.replaceState(null, "", path);
@@ -379,742 +398,639 @@ export default function Portal() {
     changeDay(
       new Date(Date.parse(day) + 86400000 * n).toISOString().slice(0, 10),
     );
-  const calendar = (
-    <div className="calendar-block">
-      <h2>আর্কাইভের তারিখ</h2>
-      {day && <Calendar day={day} onSelect={changeDay} />}
-    </div>
-  );
-  const world = scope === "world",
-    activeGeo = world ? worldGeo : geo;
   const visible = (log?.events ?? []).filter(
     (e) => scope === "all" || regionOf(e) === scope,
   );
-  const distribution = counts(visible);
   const events: NewsEvent[] = ranked(
-      visible.filter((e) => impact === "all" || e.impact === impact),
-    ),
-    stats = counts(events);
-  const district =
-    choice?.type === "district"
-      ? activeGeo?.features.find((f) => f.properties.id === choice.id)
-          ?.properties
-      : null;
-  const allArticles = log?.articleLinks ?? [];
-  const originals = allArticles.filter((a) =>
-    choice?.type === "article"
-      ? a.url === choice.id
-      : choice?.type === "publisher"
-        ? a.publisher === choice.id
-        : false,
+    visible.filter((e) => impact === "all" || impact === e.impact),
   );
   const selected = events.filter((e) => {
     if (!choice) return true;
-    switch (choice.type) {
-      case "event":
-        return e.id === choice.id;
-      case "district":
-        return idsOf(e).includes(choice.id);
-      case "division":
-        return (
-          !e.national &&
-          areas.some(
-            (f) =>
-              idsOf(e).includes(f.id) && f.division.toLowerCase() === choice.id,
-          )
-        );
-      case "impact":
-        return e.impact === choice.id;
-      case "scope":
-        return choice.id !== "national" || (world ? e.global : e.national);
-      case "publisher":
-        return e.sources.some((s) => s.publisher === choice.id);
-      case "article":
-        return e.sources.some((s) => s.url === choice.id);
-      default:
-        return false;
-    }
+    if (choice.type === "event") return e.id === choice.id;
+    if (choice.type === "district") return idsOf(e).includes(choice.id);
+    if (choice.type === "national") return world ? e.global : e.national;
+    return areas.some(
+      (a) => idsOf(e).includes(a.id) && a.division.toLowerCase() === choice.id,
+    );
   });
-  const weather = (log?.weather ?? []).filter(
-    (w) => choice?.type !== "weather" || w.id === choice.id,
-  );
-  const drawerTitle =
-    mode === "weather"
-      ? "স্থানের আবহাওয়া"
-      : district
-        ? district.bn || district.name
-        : choice?.type === "publisher"
-          ? choice.id
-          : choice?.type === "scope" && choice.id === "national"
-            ? world
-              ? "বিশ্বজুড়ে"
-              : "জাতীয় ঘটনা"
-            : choice?.type === "division"
-              ? (places.find((p) => p[0] === choice.id)?.[1] ?? "বিভাগ")
-              : choice?.type === "impact"
-                ? label[choice.id as Impact]
-                : choice?.type === "article"
-                  ? "মূল প্রতিবেদন"
-                  : "ঘটনার বিবরণ";
-  const readings = (log?.weather ?? []).flatMap((w) =>
-    w[metric] === null ? [] : [w[metric]!],
-  );
-  const setView = (m: Mode, region: Scope = "bd") => {
-    setScope(region);
-    setMode(m);
-    setChoice(null);
+  const total = log?.articleLinks?.length ?? 0;
+  const areaList = (
+    world ? (worldGeo?.features.map((f) => f.properties) ?? []) : areas
+  )
+    .slice()
+    .sort((a, b) => a.bn.localeCompare(b.bn, "bn"));
+  const areaName =
+    choice?.type === "district"
+      ? areaList.find((a) => a.id === choice.id)?.bn
+      : choice?.type === "division"
+        ? places.find((p) => p[0] === choice.id)?.[1] + " বিভাগ"
+        : choice?.type === "national"
+          ? world
+            ? "বিশ্বজুড়ে"
+            : "জাতীয় ঘটনা"
+          : choice
+            ? "নির্বাচিত ঘটনা"
+            : "";
+  const locationIds =
+    choice?.type === "district"
+      ? [choice.id]
+      : choice?.type === "division"
+        ? areas
+            .filter((a) => a.division.toLowerCase() === choice.id)
+            .map((a) => a.id)
+        : choice?.type === "event"
+          ? selected.flatMap(idsOf)
+          : [];
+  const setPlace = (id: string) => {
+    if (!id) setChoice(null);
+    else if (id === "national") setChoice({ type: "national", id });
+    else choose("district", id);
   };
-  return (
-    <>
-      <header className="top">
-        <div className="brand">
-          <img
-            className="brand-logo"
-            src="/dinchitra.svg"
-            alt=""
-            width="42"
-            height="42"
-          />
-          দিনচিত্র
-        </div>
-        <span className="topline">দেশ ও বিশ্বের দৈনিক আর্কাইভ</span>
-        <span className="flex" />
-        <button
-          className="toggle-map"
-          aria-expanded={mapOpen}
-          onClick={() => {
-            setView("news", mapOpen ? "all" : "bd");
-            setMapOpen(!mapOpen);
-          }}
-        >
-          <Icon name="pin" />
-          {mapOpen ? "ম্যাপ বন্ধ করুন" : "ম্যাপ দেখুন"}
+  const mapSwitch = (
+    <div className="switch" aria-label="সংবাদের এলাকা">
+      {!mapOpen && (
+        <button aria-pressed={scope === "all"} onClick={() => region("all")}>
+          সব অঞ্চল
         </button>
-        {demo ? (
-          <span className="demo">স্থানীয় ডেমো · কাল্পনিক তথ্য</span>
-        ) : session ? (
-          <button onClick={() => client?.auth.signOut()}>সাইন আউট</button>
-        ) : client && ready ? (
-          <button onClick={login}>সাইন ইন</button>
-        ) : null}
-      </header>
-      <main className="atlas-page">
-        <section
-          className={"map-home" + (mapOpen ? "" : " archive-only")}
-          aria-label="দিনের খবর"
+      )}
+      <button aria-pressed={scope === "bd"} onClick={() => region("bd")}>
+        <MapPinned />
+        বাংলাদেশ
+      </button>
+      <button aria-pressed={world} onClick={() => region("world")}>
+        <Globe2 />
+        বিশ্ব
+      </button>
+    </div>
+  );
+  const dateBar = (
+    <div className="date-tools">
+      <button
+        className="pick-date"
+        onClick={() => calendarRef.current?.showModal()}
+        aria-label={"তারিখ নির্বাচন, " + (day ? dayTitle(day) : "")}
+      >
+        <CalendarDays />
+        <span>{day && dayTitle(day)}</span>
+        <ChevronDown />
+      </button>
+      <div className="arrows">
+        <button
+          title="আগের দিন"
+          aria-label="আগের দিন"
+          disabled={!day}
+          onClick={() => move(-1)}
         >
-          <div className="map-sidebar">
-            <div className="edition-head">
-              <div className="date-tools">
-                <button
-                  aria-label="আগের দিন"
-                  disabled={!day}
-                  onClick={() => move(-1)}
-                >
-                  ‹
-                </button>
-                <details ref={calendarRef} className="picker">
-                  <summary aria-label="তারিখ নির্বাচন">
-                    {day && dayTitle(day)} ▾
-                  </summary>
-                  {calendar}
-                </details>
-                <button
-                  aria-label="পরের দিন"
-                  disabled={!day || day >= dhakaDay()}
-                  onClick={() => move(1)}
-                >
-                  ›
-                </button>
-                {day !== dhakaDay() && (
-                  <button onClick={() => changeDay(dhakaDay())}>আজ</button>
-                )}
-              </div>
-              <h1>
-                {world
-                  ? "বিশ্বের দিনচিত্র"
-                  : scope === "bd"
-                    ? "বাংলাদেশের দিনচিত্র"
-                    : "দেশ ও বিশ্বের দিনচিত্র"}
-              </h1>
-              {!mapOpen && (
-                <div className="regions">
-                  {(["all", "bd", "world"] as Scope[]).map((k) => (
-                    <button
-                      key={k}
-                      aria-pressed={scope === k}
-                      onClick={() => setView("news", k)}
-                    >
-                      {{ all: "সব অঞ্চল", bd: "বাংলাদেশ", world: "বিশ্ব" }[k]}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {log && (
-                <div className="tally">
-                  <b>
-                    {bn((choice && mode === "news" ? selected : events).length)}
-                    টি ঘটনা
-                  </b>{" "}
-                  · <a href="#links">{bn(allArticles.length)}টি সংবাদ লিংক</a> ·
-                  হালনাগাদ {clock(log.updated)}
-                </div>
-              )}
-              <nav className="shortcuts">
-                <a href="#daily-report">দিনের প্রতিবেদন ↓</a>
-                {log && (
-                  <>
-                    <a href="#markets">বাজারদর ↓</a>
-                    <a href="#links">সকল সংবাদ ↓</a>
-                  </>
-                )}
-              </nav>
-            </div>
-            <div className="chips" aria-label="প্রভাব অনুযায়ী বাছাই">
-              <button
-                aria-pressed={impact === "all"}
-                onClick={() => {
-                  setImpact("all");
-                  setChoice(null);
-                }}
+          <ChevronLeft />
+        </button>
+        <button
+          className="today"
+          disabled={day === dhakaDay()}
+          onClick={() => changeDay(dhakaDay())}
+        >
+          আজ
+        </button>
+        <button
+          title="পরের দিন"
+          aria-label="পরের দিন"
+          disabled={!day || day >= dhakaDay()}
+          onClick={() => move(1)}
+        >
+          <ChevronRight />
+        </button>
+      </div>
+    </div>
+  );
+  const news = log && (
+    <>
+      <div className="headline-row">
+        <h1>
+          {choice
+            ? areaName
+            : world
+              ? "বিশ্বের খবর"
+              : scope === "bd"
+                ? "বাংলাদেশের খবর"
+                : "দেশ ও বিশ্বের খবর"}
+        </h1>
+        {choice ? (
+          <button className="clear" onClick={() => setChoice(null)}>
+            সব এলাকা <X />
+          </button>
+        ) : (
+          scope !== "all" && (
+            <label className="area-select">
+              <MapPin />
+              <select
+                aria-label={world ? "দেশ বাছুন" : "জেলা বাছুন"}
+                value=""
+                onChange={(e) => setPlace(e.target.value)}
               >
-                সব
-              </button>
-              {impacts.map((k) => (
-                <button
-                  key={k}
-                  style={{ color: colors[k] }}
-                  aria-pressed={impact === k}
-                  onClick={() => {
-                    setImpact(k);
-                    setChoice(null);
-                  }}
-                >
-                  {label[k]} {bn(distribution[k])}
-                </button>
-              ))}
-            </div>
-            <div
-              className="feed"
-              key={[day, scope, impact, choice?.id].join("-")}
+                <option value="">{world ? "সব দেশ" : "সব জেলা"}</option>
+                <option value="national">
+                  {world ? "বিশ্বজুড়ে" : "জাতীয় ঘটনা"}
+                </option>
+                {areaList.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.bn}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        )}
+      </div>
+      <div className="tally" aria-live="polite">
+        <span>
+          <strong>{bn(selected.length)}</strong>টি ঘটনা
+        </span>
+        <span className="rule" />
+        <button onClick={() => navigate("links")}>
+          দিনের সব সংবাদ <b>{bn(total)}</b>
+          <ArrowUpRight />
+        </button>
+      </div>
+      <div className="chips" aria-label="প্রভাব অনুযায়ী বাছাই">
+        <button
+          aria-pressed={impact === "all"}
+          onClick={() => setImpact("all")}
+        >
+          সব
+        </button>
+        {impacts.map((k) => (
+          <button
+            key={k}
+            aria-pressed={impact === k}
+            onClick={() => setImpact(impact === k ? "all" : k)}
+          >
+            <i style={{ background: colors[k] }} />
+            {label[k]}
+          </button>
+        ))}
+      </div>
+      {log.analysis === "collected" && (
+        <p className="notice">সংবাদ সংগ্রহ হয়েছে। ঘটনা যাচাই চলছে।</p>
+      )}
+      {log.analysis === "partial" && (
+        <p className="notice">কিছু সংবাদের যাচাই অসম্পূর্ণ।</p>
+      )}
+      {!selected.length && (
+        <div className="quiet">
+          <Info />
+          <span>
+            {choice ? areaName + " • " : ""}
+            {impact !== "all"
+              ? "এই প্রভাবে ঘটনা পাওয়া যায়নি।"
+              : choice
+                ? "এখানে যাচাইকৃত ঘটনা নেই।"
+                : "এই দিনের জন্য এখনও কোনো ঘটনা নিশ্চিত হয়নি।"}
+          </span>
+          {choice || impact !== "all" ? (
+            <button
+              onClick={() => {
+                setImpact("all");
+                setChoice(null);
+              }}
             >
-              {choice && mode === "news" && (
-                <button className="clear" onClick={closeDrawer}>
-                  {drawerTitle} ×
-                </button>
-              )}
-              {!log ? (
-                <div className="empty">
-                  {status || "এই দিনের তথ্য এখনও পাওয়া যায়নি।"}{" "}
-                  {day && !status && (
-                    <button onClick={() => move(-1)}>আগের দিন দেখুন</button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  {log.analysis === "collected" && (
-                    <p>সংবাদ সংগ্রহ হয়েছে। ঘটনা যাচাই চলছে।</p>
-                  )}
-                  {log.analysis === "partial" && (
-                    <p>
-                      কিছু সংবাদের যাচাই অসম্পূর্ণ।{" "}
-                      <a href="#sources">উৎসের অবস্থা</a>
-                    </p>
-                  )}
-                  {log.sourceReports?.every((r) => r.status === "error") &&
-                    !!log.sourceReports.length && (
-                      <p>এই সংগ্রহে সংবাদসূত্রগুলো সাড়া দেয়নি।</p>
-                    )}
-                  {mode === "news" && !selected.length && (
-                    <p>
-                      এই নির্বাচনে যাচাইকৃত ঘটনা নেই।{" "}
-                      <a href="#links">সংবাদ লিংক দেখুন</a>
-                    </p>
-                  )}
-                  {!choice &&
-                    mode === "news" &&
-                    !visible.length &&
-                    impact === "all" && (
-                      <RecentReports log={log} scope={scope} />
-                    )}
-                  <div className="stories">
-                    {(mode === "weather" ? events : selected).map((e) => (
-                      <Story
-                        key={e.id}
-                        item={e}
-                        day={day}
-                        opened={focusId === e.id}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-            {loginError && <p role="status">{loginError}</p>}
+              সব দেখুন
+            </button>
+          ) : (
+            <button onClick={() => move(-1)}>আগের দিন</button>
+          )}
+        </div>
+      )}
+      {!choice && !visible.length && impact === "all" && (
+        <RecentReports log={log} scope={scope} />
+      )}
+      <div className="stories">
+        {selected.map((e) => (
+          <Story
+            key={e.id}
+            item={e}
+            day={day}
+            opened={focusId === e.id || choice?.type === "event"}
+            highlight={setHighlight}
+          />
+        ))}
+      </div>
+    </>
+  );
+  const mapLegend =
+    section === "weather" ? (
+      <div className="weather-scale">
+        <strong>
+          {metricNames[metric]} ({unit(metric).trim()})
+        </strong>
+        <div
+          className="weather-ramp"
+          style={{
+            background:
+              "linear-gradient(90deg," +
+              weatherStops(metric)
+                .map((s) => s[1])
+                .join(",") +
+              ")",
+          }}
+        />
+        <div className="weather-ticks">
+          {weatherStops(metric).map(([value], i, stops) => (
+            <span key={value}>
+              {i === 0 && metric !== "rain" ? "≤" : ""}
+              {bn(value)}
+              {i === stops.length - 1 ? "+" : ""}
+            </span>
+          ))}
+        </div>
+      </div>
+    ) : section === "markets" ? (
+      <div className="market-key">
+        <Store /> বাজারদর দেখতে শহর বাছুন
+      </div>
+    ) : (
+      <div className="legend" aria-label="মানচিত্রের রং">
+        {impacts.map((k) => (
+          <span className="legend-item" key={k}>
+            <i style={{ background: colors[k] }} />
+            {label[k]}
+          </span>
+        ))}
+        <span className="legend-item">
+          <i style={{ background: noNewsColor }} />
+          তথ্য নেই
+        </span>
+      </div>
+    );
+  return (
+    <div
+      className={
+        "desk" + (mapOpen ? " with-map" : "") + (maximized ? " map-focus" : "")
+      }
+    >
+      <header className="top">
+        <button
+          className="brand"
+          onClick={() => navigate("news")}
+          aria-label="হালচাল, দিনের খবর"
+        >
+          <img src="/halchal.svg" width="54" height="54" alt="" />
+          <span>হালচাল</span>
+        </button>
+        <nav className="navigation" aria-label="দিনের বিভাগ">
+          {sections.map(([id, text, Icon]) => (
+            <button
+              key={id}
+              aria-pressed={section === id}
+              onClick={() => navigate(id)}
+            >
+              <Icon />
+              {text}
+            </button>
+          ))}
+        </nav>
+        <div className="tools">
+          <button
+            className="toggle-map"
+            aria-expanded={mapOpen}
+            onClick={toggleMap}
+          >
+            {mapOpen ? <PanelRightClose /> : <MapIcon />}
+            {mapOpen ? "ম্যাপ বন্ধ করুন" : "ম্যাপ দেখুন"}
+          </button>
+          {demo ? (
+            <small>ডেমো</small>
+          ) : session ? (
+            <button
+              className="login"
+              aria-label="সাইন আউট"
+              title="সাইন আউট"
+              onClick={() => client?.auth.signOut()}
+            >
+              <LogOut />
+            </button>
+          ) : client && ready ? (
+            <button
+              className="login"
+              title="সাইন ইন"
+              aria-label="সাইন ইন"
+              onClick={login}
+            >
+              <CircleUserRound />
+            </button>
+          ) : null}
+        </div>
+      </header>
+      <dialog
+        className="picker"
+        ref={calendarRef}
+        aria-label="আর্কাইভের তারিখ"
+        onClick={(e) => {
+          if (e.target === calendarRef.current) calendarRef.current?.close();
+        }}
+      >
+        <div className="calendar-block">
+          <header>
+            <h2>তারিখ বাছুন</h2>
+            <button
+              aria-label="ক্যালেন্ডার বন্ধ করুন"
+              onClick={() => calendarRef.current?.close()}
+            >
+              <X />
+            </button>
+          </header>
+          {day && <Calendar key={day} day={day} onSelect={changeDay} />}
+        </div>
+      </dialog>
+      <main className="workspace">
+        <section className="reading" aria-label="দিনের তথ্য">
+          <div className="reading-top">
+            {dateBar}
+            {!mapOpen && !localOnly && section !== "links" && mapSwitch}
+          </div>
+          <div
+            className="feed"
+            ref={pane}
+            tabIndex={0}
+            role="region"
+            aria-label="নির্বাচিত বিভাগের তথ্য"
+          >
+            {loginError && <p role="alert">{loginError}</p>}
             {session &&
               access?.id === session.user.id &&
               access.status === "denied" && (
-                <p role="status">
-                  এই অ্যাকাউন্টে ম্যানুয়াল AI রান চালানোর অনুমতি নেই।
-                </p>
+                <p>এই অ্যাকাউন্টে প্রকাশের অনুমতি নেই।</p>
               )}
-            {session && permitted && (
-              <RunPanel
-                key={day}
-                day={day}
+            {demo && <p>স্থানীয় ডেমো · কাল্পনিক তথ্য</p>}
+            {section === "links" && permitted && session && (
+              <AddLink
                 token={session.access_token}
-                done={reloadDay}
+                day={day}
+                saved={(date) => {
+                  changeDay(date);
+                  reloadDay();
+                }}
               />
             )}
-            {mapOpen && !world && (
-              <button
-                className="share"
-                disabled={!geo || !log || exporting}
-                onClick={share}
-              >
-                <Icon name="share" />
-                {exporting ? "তৈরি হচ্ছে…" : "ছবি শেয়ার"}
-              </button>
+            {!log && (
+              <div className="empty" role="status">
+                <CalendarDays />
+                <h2>{status || "এই দিনের তথ্য এখনও পাওয়া যায়নি।"}</h2>
+                {day && !status && (
+                  <button onClick={() => move(-1)}>আগের দিন দেখুন</button>
+                )}
+                {status && status !== "লোড হচ্ছে…" && (
+                  <button onClick={reloadDay}>আবার চেষ্টা করুন</button>
+                )}
+              </div>
             )}
-            {shareMsg && <p role="status">{shareMsg}</p>}
-          </div>
-          {mapOpen && (
-            <div className="map-card" ref={mapCard}>
-              <div className="mapbar">
-                <div className="switch">
-                  <button
-                    aria-pressed={mode === "news" && !world}
-                    onClick={() => setView("news")}
-                  >
-                    <Icon name="pin" />
-                    বাংলাদেশ
-                  </button>
-                  <button
-                    aria-pressed={world}
-                    onClick={() => setView("news", "world")}
-                  >
-                    বিশ্ব
-                  </button>
-                  <button
-                    aria-pressed={mode === "weather"}
-                    onClick={() => setView("weather")}
-                  >
-                    <Icon name="sun" />
-                    আবহাওয়া
-                  </button>
-                </div>
-                <button
-                  className="expand-map"
-                  onClick={() => {
-                    if (document.fullscreenElement)
-                      void document.exitFullscreen();
-                    else if (mapCard.current?.requestFullscreen)
-                      void mapCard.current
-                        .requestFullscreen()
-                        .catch(() =>
-                          setShareMsg("এই ব্রাউজারে পূর্ণ পর্দা চালু করা যায়নি।"),
-                        );
-                    else setShareMsg("এই ব্রাউজারে পূর্ণ পর্দা চালু করা যায়নি।");
-                  }}
-                >
-                  পূর্ণ পর্দা
-                </button>
-                {log && (
-                  <button
-                    className="expand-map"
-                    onClick={() => choose("scope", "all")}
-                  >
-                    {mode === "news" ? "সব ঘটনা" : "সব স্থান"}
-                  </button>
-                )}
-                {log && mode === "news" && (
-                  <button
-                    className="expand-map"
-                    onClick={() => choose("scope", "national")}
-                  >
-                    {world ? "বিশ্বজুড়ে" : "জাতীয় ঘটনা"}
-                  </button>
-                )}
-                {log && (
-                  <span className="stage">
-                    {log.stage === "partial" ? "প্রাথমিক" : "পূর্ণ দিনের সংস্করণ"}
-                  </span>
-                )}
-              </div>
-              {mode === "weather" && (
-                <div className="weather-tools">
-                  <label>
-                    পরিমাপ{" "}
-                    <select
-                      value={metric}
-                      onChange={(e) => setMetric(e.target.value as Metric)}
-                    >
-                      {Object.entries(metricNames).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="weather-scale" aria-label="রঙের পরিমাপ">
-                    <strong>
-                      {metricNames[metric]} ({unit(metric).trim()})
-                    </strong>
-                    <div
-                      className="weather-ramp"
-                      style={{
-                        background:
-                          "linear-gradient(90deg," +
-                          weatherStops(metric)
-                            .map((s) => s[1])
-                            .join(",") +
-                          ")",
-                      }}
-                    />
-                    <div className="weather-ticks">
-                      {weatherStops(metric).map(([value], i, stops) => (
-                        <span key={value}>
-                          {i === 0 && metric !== "rain" ? "≤" : ""}
-                          {bn(value)}
-                          {i === stops.length - 1 ? "+" : ""}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <small className="heat-caption">
-                    মডেলভিত্তিক হিসাব ·{" "}
-                    {readings.length
-                      ? bn(readings.length) +
-                        "টি স্থানের মান থেকে মধ্যবর্তী এলাকার রং আনুমানিক"
-                      : "এই পরিমাপের তথ্য নেই"}
-                  </small>
-                </div>
-              )}
-              <div className={"map-wrap" + (choice ? " drawer-open" : "")}>
-                <div className="map-selection" aria-live="polite">
-                  {choice &&
-                    mode === "news" &&
-                    !selected.length &&
-                    !originals.length && (
-                      <div className="selection-note">
-                        {drawerTitle} · এই নির্বাচনে নথিভুক্ত ঘটনা নেই
-                      </div>
-                    )}
-                  {choice && mode === "weather" && (
-                    <div className="selection-note">
-                      {weather.length === 1
-                        ? weather[0].name
-                        : "আট বিভাগের আবহাওয়া"}{" "}
-                      · {metricNames[metric]}
-                    </div>
-                  )}
-                </div>
-                {choice && (
-                  <section
-                    key={choice.type}
-                    className="map-drawer"
-                    aria-label="মানচিত্রের বিস্তারিত তথ্য"
-                  >
-                    <header>
-                      <div>
-                        <small>{dayTitle(day)}</small>
-                        <h2>{drawerTitle}</h2>
-                      </div>
-                      <button
-                        ref={closeButton}
-                        onClick={closeDrawer}
-                        aria-label="বিস্তারিত বন্ধ করুন"
-                      >
-                        ×
-                      </button>
-                    </header>
-                    <div className="drawer-body">
-                      {mode === "weather" ? (
-                        weather.map((w) => (
-                          <article className="event" key={w.id}>
-                            <h3>{w.name}</h3>
-                            {(["min", "max", "rain"] as Metric[]).map((m) => (
-                              <p key={m}>
-                                {metricNames[m]} ·{" "}
-                                {w[m] === null
-                                  ? "অপেক্ষমাণ"
-                                  : bn(w[m]!) + unit(m)}
-                              </p>
-                            ))}
-                          </article>
-                        ))
-                      ) : (
-                        <>
-                          {log && <ImpactChart key={log.day} events={events} />}
-                          {selected.map((ev) => (
-                            <EventItem item={ev} key={ev.id} />
-                          ))}
-                          {originals.map((a) => (
-                            <article className="event" key={a.url}>
-                              <small>{a.publisher} · মূল প্রতিবেদন</small>
-                              <h3>{a.title}</h3>
-                              <a href={a.url} target="_blank" rel="noreferrer">
-                                প্রকাশকের কাছে বিস্তারিত পড়ুন ↗
-                              </a>
-                            </article>
-                          ))}
-                          {!selected.length && !originals.length && (
-                            <p>এই নির্বাচনে নথিভুক্ত ঘটনা পাওয়া যায়নি।</p>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </section>
-                )}
-                {log && mode === "news" && !choice && !events.length && (
-                  <div className="empty-map">
-                    এই নির্বাচনে মানচিত্রে দেখানোর মতো ঘটনা নেই
-                  </div>
-                )}
-                <span className="north">
-                  ▲<br />N
-                </span>
-                {activeGeo ? (
-                  <MapView
-                    key={scope}
-                    world={world}
-                    geo={activeGeo}
-                    log={log ? { ...log, events } : null}
-                    mode={mode}
-                    metric={metric}
-                    choose={choose}
-                    headlines={
-                      mode === "news" && !world
-                        ? {
-                            area:
-                              choice?.type === "district"
-                                ? choice.id
-                                : undefined,
-                            selection: [
-                              day,
-                              impact,
-                              choice?.type,
-                              choice?.id,
-                            ].join("/"),
-                            events: selected,
-                            articles: originals,
-                            select: choose,
-                          }
-                        : undefined
-                    }
-                  />
-                ) : (
-                  <p>{mapError || "মানচিত্র লোড হচ্ছে…"}</p>
-                )}
-              </div>
-              {mode === "news" && (
-                <div className="legend">
-                  <strong>
-                    {world ? "দেশভিত্তিক প্রভাব" : "জেলায় খবরের প্রভাব"}
-                  </strong>
-                  {impacts.map((impact) => (
-                    <span className="legend-item" key={impact}>
-                      <i style={{ background: colors[impact] }} />
-                      {label[impact]}
-                    </span>
-                  ))}
-                  <span className="legend-item">
-                    <i style={{ background: noNewsColor }} />
-                    যাচাইকৃত খবর নেই
-                  </span>
-                </div>
-              )}
-              <div className="credit">
-                সীমানা ·{" "}
-                <a href="/map-attribution.txt" target="_blank" rel="noreferrer">
-                  {world ? "Natural Earth" : "BBS / OCHA · geoBoundaries"}
-                </a>
-                {mode === "weather" && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a
-                      href="https://open-meteo.com/"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open-Meteo
-                    </a>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-        <section className="daily-content" id="daily-report">
-          <header className="report-heading">
-            <h2>দিনের প্রতিবেদন</h2>
-            <span>{day && dayTitle(day)}</span>
-          </header>
-          <div className="report-overview">
-            {world ? (
-              <section className="panel">
-                <h2>আন্তর্জাতিক ঘটনা</h2>
-                <ImpactChart events={events} />
-              </section>
-            ) : (
-              <DayGraph
-                log={
-                  log
-                    ? {
-                        ...log,
-                        events: events.filter((e) => regionOf(e) === "bd"),
-                      }
-                    : null
-                }
-                select={(id) =>
-                  id === "national"
-                    ? showOnMap("scope", "national")
-                    : showOnMap("division", id)
-                }
-              />
-            )}
-            <aside>
-              <section className="panel stats">
-                <h2>
-                  {mode === "news" ? "নথিভুক্ত ঘটনার প্রভাব" : "আবহাওয়ার তথ্য"}
-                </h2>
-                <div className="total">
-                  {log
-                    ? bn(
-                        mode === "news"
-                          ? events.length
-                          : log.weather.filter((w) => w[metric] !== null)
-                              .length,
-                      )
-                    : "—"}
-                  <span>
-                    {mode === "news" ? "টি স্বতন্ত্র ঘটনা" : " / ৮ স্থান"}
-                  </span>
-                </div>
-                {!log ? (
-                  <p>{status || "এই তারিখের পরিসংখ্যান পাওয়া যায়নি।"}</p>
-                ) : mode === "news" ? (
-                  <>
-                    <div className="distribution">
-                      {impacts.map((k) => (
-                        <i
-                          key={k}
-                          style={{ background: colors[k], flex: stats[k] }}
-                        />
-                      ))}
-                    </div>
-                    <div className="rows">
-                      {impacts.map((k) => (
-                        <div key={k}>
-                          <button
-                            className="impact-select"
-                            onClick={() => showOnMap("impact", k)}
-                          >
-                            <i style={{ background: colors[k] }} />
-                            {label[k]}
-                          </button>
-                          <b>
-                            {bn(stats[k])}{" "}
-                            <small>
-                              (
-                              {bn(
-                                events.length
-                                  ? (100 * stats[k]) / events.length
-                                  : 0,
-                              )}
-                              %)
-                            </small>
-                          </b>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p>আট বিভাগের নির্বাচিত স্থানে মডেলভিত্তিক হিসাব</p>
-                    {readings.length > 0 && (
-                      <p>
-                        {metricNames[metric]} · {bn(Math.min(...readings))}–
-                        {bn(Math.max(...readings))}
-                        {unit(metric)}
-                      </p>
-                    )}
-                  </>
-                )}
-              </section>
-              <section className="panel meta">
-                <h2>আর্কাইভের অবস্থা</h2>
-                {log ? (
-                  <>
-                    <p>
-                      তথ্যসীমা <strong>{clock(log.cutoff)}</strong>
-                    </p>
-                    <p>
-                      প্রকাশ{" "}
-                      <strong>
-                        {dayTitle(dhakaDay(new Date(log.updated)))} ·{" "}
-                        {clock(log.updated)}
-                      </strong>
-                    </p>
-                    {!world && (
-                      <p>
-                        খবর পাওয়া গেছে{" "}
-                        <strong>
-                          {bn(
-                            new Set(
-                              areas
-                                .filter((f) =>
-                                  events.some((e) => idsOf(e).includes(f.id)),
-                                )
-                                .map((f) => f.division),
-                            ).size,
-                          )}{" "}
-                          বিভাগে
-                        </strong>
-                      </p>
-                    )}
-                    {log.issues.length > 0 && (
-                      <details>
-                        <summary>
-                          অসম্পূর্ণ কভারেজ ({bn(log.issues.length)})
-                        </summary>
-                        {log.issues.map((s, i) => (
-                          <p key={i}>{s}</p>
-                        ))}
-                      </details>
-                    )}
-                  </>
-                ) : (
-                  <p>{status || "এই তারিখের লগ পাওয়া যায়নি।"}</p>
-                )}
-              </section>
-            </aside>
-          </div>
-          {log?.analysis === "collected" && (
-            <p role="status">
-              মূল সংবাদ ও আবহাওয়া সংগ্রহ হয়েছে। AI যাচাইয়ের ফল প্রকাশের অপেক্ষায়।
-            </p>
-          )}
-          {log && (
-            <>
-              <Markets log={log} />
+            {section === "news" && news}
+            {section === "links" && log && (
               <Links
                 key={day}
                 log={log}
                 publisher={publisher}
                 change={setPublisher}
               />
-            </>
+            )}
+            {section === "markets" && log && (
+              <Markets log={log} city={city} setCity={setCity} />
+            )}
+            {section === "weather" && log && (
+              <section className="weather-tools">
+                <div className="headline-row">
+                  <h1>আবহাওয়া</h1>
+                  <select
+                    aria-label="পরিমাপ"
+                    value={metric}
+                    onChange={(e) => setMetric(e.target.value as Metric)}
+                  >
+                    {Object.entries(metricNames).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="heat-caption">
+                  {bn(log.weather.filter((w) => w[metric] !== null).length)}টি
+                  স্থানের মডেলভিত্তিক হিসাব। মধ্যবর্তী এলাকার রং আনুমানিক।
+                </p>
+                {station && (
+                  <button className="clear" onClick={() => setStation("")}>
+                    সব স্থান <X />
+                  </button>
+                )}
+                <div className="weather-cards">
+                  {log.weather
+                    .filter((w) => !station || w.id === station)
+                    .map((w) => (
+                      <button
+                        key={w.id}
+                        className="station"
+                        onClick={() => setStation(station ? "" : w.id)}
+                      >
+                        <span>
+                          <CloudSun />
+                          {w.name}
+                        </span>
+                        <strong>
+                          {w[metric] === null
+                            ? "তথ্য নেই"
+                            : bn(w[metric]!) + unit(metric)}
+                        </strong>
+                        <small>
+                          {(["max", "min", "rain"] as Metric[])
+                            .filter((k) => k !== metric)
+                            .map(
+                              (k) =>
+                                metricNames[k] +
+                                " " +
+                                (w[k] === null ? "—" : bn(w[k]!) + unit(k)),
+                            )
+                            .join(" · ")}
+                        </small>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            )}
+            {section === "report" && (
+              <>
+                {log && (
+                  <>
+                    <div className="headline-row">
+                      <h1>দিনের বিশ্লেষণ</h1>
+                      <span>
+                        {world
+                          ? "বিশ্ব"
+                          : scope === "bd"
+                            ? "বাংলাদেশ"
+                            : "সব অঞ্চল"}
+                      </span>
+                    </div>
+                    <ImpactChart events={visible} />
+                    {!world && (
+                      <DayGraph
+                        log={{
+                          ...log,
+                          events: visible.filter((e) => regionOf(e) === "bd"),
+                        }}
+                        select={(id) => {
+                          navigate("news");
+                          setScope("bd");
+                          setChoice({
+                            type: id === "national" ? "national" : "division",
+                            id,
+                          });
+                        }}
+                      />
+                    )}
+                    <section className="meta">
+                      <h2>আর্কাইভের অবস্থা</h2>
+                      <p>
+                        তথ্যসীমা {clock(log.cutoff)} · হালনাগাদ{" "}
+                        {dayTitle(dhakaDay(new Date(log.updated)))}{" "}
+                        {clock(log.updated)}
+                      </p>
+                      {log.issues.map((s, i) => (
+                        <p key={i}>{s}</p>
+                      ))}
+                    </section>
+                  </>
+                )}
+                <SourcePanel
+                  log={log}
+                  day={day}
+                  demo={demo}
+                  select={(name) => {
+                    navigate("links");
+                    setPublisher(name);
+                  }}
+                />
+              </>
+            )}
+            {session && permitted && (
+              <details className="operator">
+                <summary>অপারেটরের কাজ</summary>
+                <RunPanel
+                  key={day}
+                  day={day}
+                  token={session.access_token}
+                  done={reloadDay}
+                />
+              </details>
+            )}
+          </div>
+          {log && (
+            <footer className="edition-status">
+              <span className="stage">
+                <i />
+                {log.stage === "partial" ? "চলতি সংস্করণ" : "পূর্ণ দিনের সংস্করণ"}
+              </span>
+              <button onClick={() => navigate("report")}>
+                <Clock3 />
+                হালনাগাদ{" "}
+                {clock(
+                  log.linksUpdated && log.linksUpdated > log.updated
+                    ? log.linksUpdated
+                    : log.updated,
+                )}
+                <ChevronRight />
+              </button>
+            </footer>
           )}
-          <SourcePanel
-            log={log}
-            day={day}
-            demo={demo}
-            select={(name) => showOnMap("publisher", name)}
-          />
         </section>
+        {mapOpen && (
+          <section
+            ref={mapCard}
+            className="map-card"
+            aria-label="ইন্টার‍্যাক্টিভ ম্যাপ"
+          >
+            <div className="mapbar">
+              {!localOnly ? (
+                mapSwitch
+              ) : (
+                <strong>
+                  {section === "markets"
+                    ? "বিভাগীয় বাজার"
+                    : metricNames[metric]}
+                </strong>
+              )}
+              <div className="map-actions">
+                {!world && section !== "markets" && (
+                  <button
+                    title="ছবি শেয়ার"
+                    aria-label="ছবি শেয়ার"
+                    className="share"
+                    disabled={!geo || !log || exporting}
+                    onClick={share}
+                  >
+                    <Share2 />
+                  </button>
+                )}
+                <button
+                  aria-label="ম্যাপ আগের অবস্থায় আনুন"
+                  title="ম্যাপ আগের অবস্থায় আনুন"
+                  onClick={() => {
+                    setReset((n) => n + 1);
+                    setChoice(null);
+                    setStation("");
+                    setHighlight([]);
+                  }}
+                >
+                  <LocateFixed />
+                </button>
+                <button
+                  ref={focusMap}
+                  aria-label={maximized ? "স্বাভাবিক পর্দা" : "পূর্ণ পর্দা"}
+                  title={maximized ? "স্বাভাবিক পর্দা" : "পূর্ণ পর্দা"}
+                  onClick={() => setMaximized(!maximized)}
+                >
+                  {maximized ? <Minimize2 /> : <Maximize2 />}
+                </button>
+              </div>
+            </div>
+            {activeGeo ? (
+              <MapView
+                key={[world, reset].join("/")}
+                geo={activeGeo}
+                world={world}
+                mode={mode}
+                metric={metric}
+                log={log ? { ...log, events } : null}
+                choose={choose}
+                market={section === "markets" ? city : undefined}
+                station={station}
+                highlight={highlight.length ? highlight : locationIds}
+              />
+            ) : (
+              <p className="map-loading">{mapError || "মানচিত্র লোড হচ্ছে…"}</p>
+            )}
+            {shareMsg && (
+              <p className="toast" role="status">
+                {shareMsg}
+              </p>
+            )}
+            <div className="map-foot">
+              {mapLegend}
+              <div className="credit">
+                <a href="/map-attribution.txt" target="_blank" rel="noreferrer">
+                  {world ? "Natural Earth" : "BBS / OCHA · geoBoundaries"}
+                </a>
+                {section === "weather" && (
+                  <a
+                    href="https://open-meteo.com/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {" "}
+                    · Open-Meteo
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
       </main>
-    </>
+    </div>
   );
 }

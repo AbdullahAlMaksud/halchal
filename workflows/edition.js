@@ -20,7 +20,7 @@ export async function runEdition(day, stage, capture) {
       stage,
       capture,
       context.cutoff,
-      previous.map((a) => a.url),
+      previous.filter((a) => !a.channel || a.reviewed).map((a) => a.url),
     ),
     recentEvents(day),
   ]);

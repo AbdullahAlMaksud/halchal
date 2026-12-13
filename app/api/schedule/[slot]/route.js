@@ -1,3 +1,4 @@
+import { refreshHeadlines } from "../../../../lib/link-store.js";
 import { timingSafeEqual } from "node:crypto";
 import { launch, today } from "../../../../lib/archive-control.js";
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export async function GET(req, { params }) {
     !timingSafeEqual(incoming, expected)
   )
     return new Response(null, { status: 401 });
+  if (slot === "headlines") return refreshHeadlines(today());
   if (!["hourly", "final"].includes(slot))
     return new Response(null, { status: 404 });
   const day =
