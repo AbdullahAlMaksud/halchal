@@ -1,3 +1,4 @@
+import { idsOf } from "./edition.js";
 import {
   bn,
   clock,
@@ -15,7 +16,14 @@ import {
   type Metric,
   type Impact,
 } from "./atlas";
-import { heatBounds, mercatorY, noWeatherColor, renderWeatherField, weatherColor, weatherStops } from "./weather-heat";
+import {
+  heatBounds,
+  mercatorY,
+  noWeatherColor,
+  renderWeatherField,
+  weatherColor,
+  weatherStops,
+} from "./weather-heat";
 export async function exportImage(
   geo: Boundaries,
   log: Log,
@@ -39,7 +47,10 @@ export async function exportImage(
     color = "#111111",
   ) => {
     ctx.fillStyle = color;
-    ctx.font = "600 " + size + 'px "Purno","Noto Serif Bengali","Inter Atlas",sans-serif';
+    ctx.font =
+      "600 " +
+      size +
+      'px "Purno","Noto Serif Bengali","Inter Atlas",sans-serif';
     ctx.fillText(s, x, y);
   };
   const logo = new Image();
@@ -66,24 +77,46 @@ export async function exportImage(
   const ySpan = mercatorY(north) - mercatorY(south);
   const project = (x: number, y: number): [number, number] => [
     470 + (x - 88) * 137,
-    283 + (mode === "weather" ? (mercatorY(north) - mercatorY(y)) / ySpan * (north - south) : north - y) * 147,
+    283 +
+      (mode === "weather"
+        ? ((mercatorY(north) - mercatorY(y)) / ySpan) * (north - south)
+        : north - y) *
+        147,
   ];
   let heatFill: CanvasPattern | null = null;
   if (mode === "weather") {
     const field = renderWeatherField(log.weather, metric);
     if (field) {
       heatFill = ctx.createPattern(field, "no-repeat");
-      const [x, y] = project(west, north), [right, bottom] = project(east, south);
-      heatFill?.setTransform(new DOMMatrix().translate(x, y).scale((right - x) / field.width, (bottom - y) / field.height));
+      const [x, y] = project(west, north),
+        [right, bottom] = project(east, south);
+      heatFill?.setTransform(
+        new DOMMatrix()
+          .translate(x, y)
+          .scale((right - x) / field.width, (bottom - y) / field.height),
+      );
     }
-    const stops = weatherStops(metric), left = 515, width = 575;
+    const stops = weatherStops(metric),
+      left = 515,
+      width = 575;
     const ramp = ctx.createLinearGradient(left, 0, left + width, 0);
-    stops.forEach(([, color], i) => ramp.addColorStop(i / (stops.length - 1), color));
+    stops.forEach(([, color], i) =>
+      ramp.addColorStop(i / (stops.length - 1), color),
+    );
     txt(metricNames[metric] + " (" + unit(metric).trim() + ")", left, 232, 22);
     ctx.fillStyle = ramp;
     ctx.fillRect(left, 240, width, 12);
     ctx.textAlign = "center";
-    stops.forEach(([v], i) => txt((!i && metric !== "rain" ? "≤" : "") + bn(v) + (i === stops.length - 1 ? "+" : ""), left + width * i / (stops.length - 1), 273, 18));
+    stops.forEach(([v], i) =>
+      txt(
+        (!i && metric !== "rain" ? "≤" : "") +
+          bn(v) +
+          (i === stops.length - 1 ? "+" : ""),
+        left + (width * i) / (stops.length - 1),
+        273,
+        18,
+      ),
+    );
     ctx.textAlign = "left";
   }
   for (const feature of geo.features) {
@@ -104,9 +137,9 @@ export async function exportImage(
     ctx.fillStyle =
       mode === "news"
         ? districtColor(
-            log.events.filter((e) => e.district === feature.properties.id),
+            log.events.filter((e) => idsOf(e).includes(feature.properties.id)),
           )
-        : heatFill ?? noWeatherColor;
+        : (heatFill ?? noWeatherColor);
     ctx.fill("evenodd");
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1.4;
@@ -144,7 +177,7 @@ export async function exportImage(
       825,
       24,
     );
-    const ids = new Set(log.events.map((e) => e.district));
+    const ids = new Set(log.events.flatMap(idsOf));
     txt(
       "স্থান শনাক্ত  " +
         bn(

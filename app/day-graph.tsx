@@ -1,3 +1,5 @@
+import { idsOf } from "../lib/edition.js";
+import areas from "../scripts/district-index.json";
 import { impactRubric } from "../lib/impact-score.js";
 import {
   bn,
@@ -6,32 +8,26 @@ import {
   label,
   places,
   type Impact,
-  type Boundaries,
   type Log,
 } from "../lib/atlas";
 
 export default function DayGraph({
   log,
-  geo,
   select,
 }: {
   select: (id: string) => void;
   log: Log | null;
-  geo: Boundaries | null;
 }) {
-  const districts = new Map(
-    geo?.features.map((f) => [
-      f.properties.id,
-      f.properties.division.toLowerCase(),
-    ]),
-  );
+  const districts = new Map(areas.map((f) => [f.id, f.division.toLowerCase()]));
   const rows = [
     ...places.map(([id, name]) => ({
       id,
       name,
       events:
         log?.events.filter(
-          (e) => !e.national && e.district && districts.get(e.district) === id,
+          (e) =>
+            !e.national &&
+            idsOf(e).some((area: string) => districts.get(area) === id),
         ) ?? [],
     })),
     {
@@ -49,7 +45,7 @@ export default function DayGraph({
   return (
     <section className="panel day-graph" aria-labelledby="graph-title">
       <h2 id="graph-title">সংবাদে বাংলাদেশের পরিস্থিতি</h2>
-      {!log || !geo ? (
+      {!log ? (
         <p>
           {log
             ? "সীমানার তথ্য লোড হচ্ছে…"
@@ -72,9 +68,14 @@ export default function DayGraph({
           </p>
           <details className="score-guide">
             <summary>প্রভাবের স্কোর কীভাবে পড়বেন</summary>
-            <ul>{Object.values(impactRubric).map((row) => (
-              <li key={row.label}>{row.score === null ? "স্কোর নেই" : bn(row.score) + "/১০০"} · {row.label}</li>
-            ))}</ul>
+            <ul>
+              {Object.values(impactRubric).map((row) => (
+                <li key={row.label}>
+                  {row.score === null ? "স্কোর নেই" : bn(row.score) + "/১০০"} ·{" "}
+                  {row.label}
+                </li>
+              ))}
+            </ul>
             <p>দিনের গড়ে সংখ্যাগত স্কোর পাওয়া প্রতিটি ঘটনা একবার করে ধরা হয়।</p>
           </details>
           <figure>

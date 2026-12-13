@@ -1,0 +1,273 @@
+import { useState } from "react";
+import {
+  bn,
+  clock,
+  colors,
+  dayTitle,
+  dhakaDay,
+  label,
+  places,
+  type Log,
+  type NewsEvent,
+} from "../lib/atlas";
+import { idsOf } from "../lib/edition.js";
+import countries from "../lib/countries.json";
+import districts from "../scripts/district-index.json";
+import products from "../lib/products.json";
+
+const names: Record<string, string> = {
+  ...countries,
+  ...Object.fromEntries(districts.map((d) => [d.id, d.bn])),
+};
+const timestamp = (date: string) =>
+  dayTitle(dhakaDay(new Date(date))) + " · " + clock(date);
+export function Story({
+  item: e,
+  day,
+  opened,
+}: {
+  item: NewsEvent;
+  day: string;
+  opened: boolean;
+}) {
+  const location = e.national
+    ? "সারা দেশ"
+    : e.global
+      ? "বিশ্বজুড়ে"
+      : idsOf(e)
+          .map((id: string) => names[id] || id)
+          .join(", ");
+  return (
+    <details className="story" id={"event-" + e.id} open={opened || undefined}>
+      <summary>
+        <span className="kicker">
+          <b style={{ color: colors[e.impact] }}>● {label[e.impact]}</b>{" "}
+          {location}
+          {e.topic && " · " + e.topic}
+          {e.disputed && <strong>তথ্য যাচাই চলছে</strong>}
+        </span>
+        <span className="story-title">{e.title}</span>
+        <span className="deck">{e.summary || e.reason}</span>
+        <small>
+          {bn(e.sources.length)}টি সূত্র {e.history?.length ? " · সংশোধিত" : ""}
+          <span className="more">বিস্তারিত</span>
+        </small>
+      </summary>
+      <div className="evidence">
+        <p>
+          ঘটনা · {dayTitle(e.day || day)}{" "}
+          {e.countries?.length || e.global ? "(স্থানীয় তারিখ)" : ""}
+          {e.occurredAt && " · বাংলাদেশে " + timestamp(e.occurredAt)}
+        </p>
+        {e.summary && <p>প্রভাবের কারণ · {e.reason}</p>}
+        {e.sources.map((s) => (
+          <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
+            {s.publisher} ·{" "}
+            {s.publishedAt ? timestamp(s.publishedAt) : "মূল প্রতিবেদন"} ↗
+          </a>
+        ))}
+        {!!e.history?.length && (
+          <section>
+            <h3>পরিবর্তনের ইতিহাস</h3>
+            {e.history.map((h, i) => (
+              <article key={i}>
+                <b>{timestamp(h.when)}</b>
+                <p>{h.why}</p>
+                <p>
+                  আগে · {h.previous.title} — {h.previous.summary}{" "}
+                  {h.previous.reason}
+                </p>
+                <p>
+                  এখন · {h.next.title} — {h.next.summary} {h.next.reason}
+                </p>
+                {h.sources.map((s) => (
+                  <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
+                    {s.publisher} ↗
+                  </a>
+                ))}
+              </article>
+            ))}
+          </section>
+        )}
+      </div>
+    </details>
+  );
+}
+export function Markets({ log }: { log: Log }) {
+  const [city, setCity] = useState("dhaka");
+  const news =
+    log.articleLinks?.filter((a) =>
+      /বাজারদর|বাজারে|দ্রব্যমূল্য|নিত্যপণ্য|দাম বে|দাম কম|খুচরা|মূল্যবৃদ্ধি/.test(a.title),
+    ) ?? [];
+  const data =
+    log.prices?.filter((p) => p.city === city && p.day === log.day) ?? [];
+  return (
+    <section id="markets" className="archive-section">
+      <header>
+        <h2>বাজারদর</h2>
+        <select
+          aria-label="বিভাগীয় শহর"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+        >
+          {places.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </header>
+      <p>
+        {dayTitle(log.day)} · খুচরা মূল্য · {bn(data.length)}/{bn(products.length)}{" "}
+        পণ্যের দর পাওয়া গেছে
+      </p>
+      <ul className="price-list">
+        {products.map((item) => {
+          const p = data.find((p) => p.product === item.id);
+          return (
+            <li key={item.id}>
+              <span>
+                {item.name} <small>/ {item.unit}</small>
+              </span>
+              {p ? (
+                <div>
+                  <strong>
+                    ৳{bn(p.min)}
+                    {p.max !== p.min ? "–" + bn(p.max) : ""}
+                  </strong>
+                  <br />
+                  <a href={p.source} target="_blank" rel="noreferrer">
+                    {p.market} · {p.official ? "কৃষি বিপণন অধিদপ্তর" : "সংবাদসূত্র"}{" "}
+                    ↗
+                  </a>
+                </div>
+              ) : (
+                <small>তথ্য পাওয়া যায়নি</small>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <h3>বাজারসংক্রান্ত সংবাদ · দেশজুড়ে</h3>
+      {news.length ? (
+        news.map((a) => (
+          <a
+            className="market-news"
+            key={a.url}
+            href={a.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {a.title} · {a.publisher} ↗
+          </a>
+        ))
+      ) : (
+        <p>সংশ্লিষ্ট সংবাদ পাওয়া যায়নি।</p>
+      )}
+    </section>
+  );
+}
+export function Links({
+  log,
+  publisher,
+  change,
+}: {
+  log: Log;
+  publisher: string;
+  change: (value: string) => void;
+}) {
+  const [query, setQuery] = useState(""),
+    [free, setFree] = useState(false),
+    [limit, setLimit] = useState(20);
+  const all = log.articleLinks ?? [];
+  const rows = all.filter(
+    (a) =>
+      (!publisher || publisher === a.publisher) &&
+      (!free || !a.events?.length) &&
+      a.title
+        .normalize()
+        .toLowerCase()
+        .includes(query.normalize().trim().toLowerCase()),
+  );
+  return (
+    <section className="archive-section" id="links">
+      <header>
+        <h2>সকল সংবাদ লিংক</h2>
+        <b>
+          {bn(rows.length)} / {bn(all.length)}
+        </b>
+      </header>
+      <p>
+        {dayTitle(log.day)} · প্রকাশের দিন অনুযায়ী, বাংলাদেশ সময়। পুরোনো লিংকে সময়
+        অজানা থাকতে পারে।
+      </p>
+      <div className="refine">
+        <input
+          type="search"
+          aria-label="শিরোনাম খুঁজুন"
+          placeholder="শিরোনাম খুঁজুন"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setLimit(20);
+          }}
+        />
+        <select
+          aria-label="সংবাদমাধ্যম"
+          value={publisher}
+          onChange={(e) => {
+            change(e.target.value);
+            setLimit(20);
+          }}
+        >
+          <option value="">সব সংবাদমাধ্যম</option>
+          {[...new Set(all.map((a) => a.publisher))].map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+        <label>
+          <input
+            type="checkbox"
+            checked={free}
+            onChange={(e) => {
+              setFree(e.target.checked);
+              setLimit(20);
+            }}
+          />{" "}
+          ঘটনার সঙ্গে যুক্ত হয়নি
+        </label>
+      </div>
+      {!rows.length && <p>এই নির্বাচনে সংবাদ পাওয়া যায়নি।</p>}
+      {rows.slice(0, limit).map((a) => (
+        <article key={a.url} className="report-link">
+          <small>
+            {a.publisher} · {a.publishedAt ? clock(a.publishedAt) : "সময় অজানা"}{" "}
+            · {a.events?.length ? "ঘটনার সঙ্গে যুক্ত" : "অসংযুক্ত"}
+          </small>
+          <a target="_blank" rel="noreferrer" href={a.url}>
+            {a.title} ↗
+          </a>
+          {a.events?.map((e) => (
+            <a
+              className="backlink"
+              key={e.day + e.id}
+              href={
+                "?day=" +
+                e.day +
+                "&event=" +
+                encodeURIComponent(e.id) +
+                "#event-" +
+                encodeURIComponent(e.id)
+              }
+            >
+              {dayTitle(e.day)} · {e.title}
+            </a>
+          ))}
+        </article>
+      ))}
+      {rows.length > limit && (
+        <button onClick={() => setLimit(limit + 20)}>আরও সংবাদ দেখুন ↓</button>
+      )}
+    </section>
+  );
+}

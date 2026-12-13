@@ -224,26 +224,33 @@ function entries(xml, publisher, window) {
       (!dated && (time < window.start || time > window.until || !title))
     )
       continue;
-    if (
-      /\/(?:international|world|sports|entertainment|lifestyle|opinion|editorial)\//i.test(
-        new URL(url).pathname,
-      )
-    )
-      continue;
     found.set(url, { url, time, title });
   }
   return [...found.values()];
 }
 
-function sample(items) {
-  const sorted = items.sort((a, b) => a.time - b.time);
-  if (sorted.length <= articleLimit) return sorted;
-  // Spread the pilot's bounded sample across the entire publication window.
-  return Array.from(
-    { length: articleLimit },
-    (_, i) =>
-      sorted[Math.round((i * (sorted.length - 1)) / (articleLimit - 1))],
-  );
+function sample(items, known) {
+  const sorted = items.sort((a, b) => b.time - a.time);
+  const fresh = sorted.filter((x) => !known.has(x.url)),
+    prior = sorted.filter((x) => known.has(x.url));
+  // Give scarce reading slots to several desks, and revisit changed stories.
+  const desks = new Map();
+  for (const item of fresh) {
+    const path = new URL(item.url).pathname.split("/").filter(Boolean);
+    const desk = path[0] === "bangla" ? path[1] : path[0];
+    if (!desks.has(desk)) desks.set(desk, []);
+    desks.get(desk).push(item);
+  }
+  const selected = [];
+  const reserved = prior.slice(0, 2);
+  while (desks.size && selected.length < articleLimit - reserved.length) {
+    for (const [k, queue] of desks) {
+      selected.push(queue.shift());
+      if (!queue.length) desks.delete(k);
+      if (selected.length >= articleLimit - reserved.length) break;
+    }
+  }
+  return selected.concat(prior.slice(0, articleLimit - selected.length));
 }
 
 function metadata(html) {
@@ -406,7 +413,7 @@ async function readArticle(item, publisher, rules, window) {
   };
 }
 
-async function collectPublisher(publisher, window) {
+async function collectPublisher(publisher, window, known) {
   const rules = await loadRules(publisher);
   const feedHost = publisher.feedHost || publisher.host;
   const feedRules =
@@ -438,7 +445,7 @@ async function collectPublisher(publisher, window) {
       if (/HTTP (401|403|429)/.test(error.message)) break;
     }
   }
-  const candidates = sample([...found.values()]);
+  const candidates = sample([...found.values()], known);
   for (const item of candidates) {
     try {
       const article = await readArticle(item, publisher, rules, window);
@@ -457,10 +464,11 @@ async function collectPublisher(publisher, window) {
   return { articles, issues: [...new Set(issues)] };
 }
 
-export async function collectSources(day, cutoff) {
+export async function collectSources(day, cutoff, previous = []) {
   const window = timeWindow(day, cutoff);
+  const known = new Set(previous);
   const results = await Promise.allSettled(
-    publishers.map((p) => collectPublisher(p, window)),
+    publishers.map((p) => collectPublisher(p, window, known)),
   );
   const articles = [],
     issues = [],

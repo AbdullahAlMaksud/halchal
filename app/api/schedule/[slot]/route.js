@@ -12,7 +12,7 @@ export async function GET(req, { params }) {
     !timingSafeEqual(incoming, expected)
   )
     return new Response(null, { status: 401 });
-  if (!["morning", "afternoon", "evening", "final"].includes(slot))
+  if (!["hourly", "final"].includes(slot))
     return new Response(null, { status: 404 });
   const day =
     slot === "final"

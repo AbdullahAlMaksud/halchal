@@ -1,5 +1,29 @@
 export type Impact = "positive" | "negative" | "mixed" | "unknown";
+type Source = { url: string; publisher: string; publishedAt?: string | null };
+type Revision = {
+  title: string;
+  reason: string;
+  tier?: string;
+  summary?: string;
+};
 export type NewsEvent = {
+  day?: string;
+  summary?: string;
+  topic?: string;
+  importance?: number;
+  districts?: string[];
+  countries?: string[];
+  global?: boolean;
+  occurredAt?: string | null;
+  timeZone?: string | null;
+  disputed?: boolean;
+  history?: {
+    previous: Revision;
+    next: Revision;
+    when: string;
+    why: string;
+    sources: Source[];
+  }[];
   id: string;
   title: string;
   reason: string;
@@ -9,7 +33,7 @@ export type NewsEvent = {
   district: string | null;
   point: [number, number] | null;
   national: boolean;
-  sources: { url: string; publisher: string }[];
+  sources: Source[];
 };
 export type WeatherPoint = {
   id: string;
@@ -28,7 +52,22 @@ export type Log = {
   events: NewsEvent[];
   weather: WeatherPoint[];
   analysis?: "collected" | "complete" | "partial";
-  articleLinks?: { url: string; title: string; publisher: string }[];
+  version?: number;
+  prices?: {
+    city: string;
+    day: string;
+    market: string;
+    product: string;
+    unit: string;
+    min: number;
+    max: number;
+    source: string;
+    official: boolean;
+  }[];
+  articleLinks?: (Source & {
+    title: string;
+    events?: { id: string; title: string; day: string }[];
+  })[];
   sourceReports?: {
     name: string;
     host: string;
@@ -81,7 +120,10 @@ export const noNewsColor = "#deded9";
 export function districtColor(events: Pick<NewsEvent, "impact">[]) {
   if (!events.length) return noNewsColor;
   const impacts = new Set(events.map((event) => event.impact));
-  if (impacts.has("mixed") || (impacts.has("positive") && impacts.has("negative")))
+  if (
+    impacts.has("mixed") ||
+    (impacts.has("positive") && impacts.has("negative"))
+  )
     return colors.mixed;
   if (impacts.has("negative")) return colors.negative;
   if (impacts.has("positive")) return colors.positive;

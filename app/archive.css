@@ -1,0 +1,391 @@
+body,
+.top,
+.map-sidebar,
+.map-card .legend,
+.map-card .credit {
+  background: #fcfbf6;
+  color: #172d2b;
+}
+.top {
+  border-color: #9caba5;
+}
+.top .toggle-map,
+.regions button[aria-pressed="true"],
+.mapbar .switch button[aria-pressed="true"] {
+  background: #103e38;
+  border-color: #103e38;
+  color: white;
+}
+.toggle-map,
+.date-tools,
+.chips,
+.regions,
+.shortcuts,
+.refine,
+.archive-section header,
+.price-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.map-home {
+  grid-template-columns: minmax(420px, 41%) minmax(0, 1fr);
+  height: calc(100svh - 64px);
+  min-height: 580px;
+}
+.map-home .map-sidebar {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: clamp(16px, 2vw, 36px);
+  gap: 12px;
+  overflow: auto;
+}
+.map-sidebar h1 {
+  font-size: clamp(27px, 2.45vw, 46px);
+  font-weight: 800;
+  line-height: 1.4;
+  margin: 10px 0 4px;
+}
+.date-tools {
+  gap: 5px;
+}
+.date-tools button,
+.picker summary,
+.chips button,
+.regions button {
+  padding: 4px 9px;
+  background: transparent;
+  border: 1px solid #bfcbc4;
+  color: inherit;
+  font-size: 14px;
+}
+.date-tools button {
+  min-width: 34px;
+  font: 600 19px/24px "Noto Serif Bengali";
+  padding: 4px;
+}
+.picker summary {
+  cursor: pointer;
+  font-size: 15px;
+  display: block;
+  font-weight: 650;
+}
+.picker .calendar-block {
+  position: absolute;
+  z-index: 1500;
+  background: white;
+  padding: 16px;
+  margin: 6px 0;
+  box-shadow: 0 8px 28px #103e3830;
+  left: clamp(12px, 2vw, 36px);
+  width: min(330px, 95%);
+  border: 1px solid #bfcbc4;
+}
+.tally,
+.deck,
+.archive-section > p,
+.archive-section small,
+.story small {
+  font-size: 14px;
+  color: #50635f;
+}
+.tally b,
+.tally a,
+.shortcuts a,
+.evidence a,
+.archive-section a {
+  color: #105e52;
+}
+.shortcuts {
+  gap: 18px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.shortcuts a {
+  text-decoration: none;
+  border-bottom: 1px solid #92b6b0;
+}
+.regions {
+  margin: 10px 0;
+}
+.chips {
+  gap: 5px;
+  border-block: 1px solid #bccac2;
+  padding: 10px 0;
+}
+.chips button {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 5px 7px;
+  background: white;
+}
+.chips button[aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: 0 0 0 1px inset;
+  background: #e7eeea;
+}
+.feed {
+  flex: 1 0 180px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.story {
+  border-bottom: 1px solid #d5dcd5;
+  padding: 15px 8px 15px 0;
+  min-width: 0;
+}
+.story:first-child {
+  padding-top: 4px;
+}
+.story summary {
+  cursor: pointer;
+  list-style: none;
+}
+.story summary:hover .story-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.kicker,
+.story-title,
+.deck,
+.story small,
+.evidence a,
+.report-link a,
+.market-news {
+  display: block;
+}
+.kicker {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+.kicker b {
+  margin-right: 10px;
+}
+.kicker strong {
+  margin-left: 8px;
+  color: #974218;
+}
+.story-title {
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.45;
+  margin: 6px 0;
+}
+.story:first-child .story-title {
+  font-size: clamp(22px, 1.8vw, 32px);
+}
+.deck {
+  font-size: 15px;
+}
+.story small {
+  margin-top: 7px;
+  font-size: 13px;
+}
+.more {
+  margin-left: 14px;
+  color: #145a4e;
+  font-weight: 600;
+}
+.more:after {
+  content: " ＋";
+}
+.story[open] .more:after {
+  content: " −";
+}
+.evidence {
+  background: #edf3ef;
+  padding: 12px;
+  margin-top: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.evidence p {
+  margin: 4px 0;
+}
+.evidence a {
+  margin-top: 6px;
+}
+.map-sidebar button.share {
+  padding: 6px 12px;
+  align-self: flex-start;
+  background: transparent;
+  color: #19483f;
+  border-color: #95aca6;
+  font-size: 14px;
+}
+.map-home .map-card .mapbar {
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #f4f5ee;
+}
+.mapbar button {
+  padding: 6px 10px;
+}
+.map-card .map-wrap,
+.map-card .atlas-map {
+  background: #dfece9;
+}
+.map-home.archive-only {
+  display: block;
+  height: auto;
+  min-height: 0;
+}
+.archive-only .map-sidebar {
+  max-width: 1220px;
+  margin: auto;
+  position: relative;
+  overflow: visible;
+  border: 0;
+  padding-inline: 0;
+  width: 94%;
+}
+.archive-only .feed {
+  overflow: visible;
+  flex: auto;
+}
+.archive-only .stories,
+.price-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 30px;
+  align-items: start;
+}
+.archive-only .story {
+  padding: 14px 0;
+}
+.archive-only .story:first-child .story-title {
+  font-size: 20px;
+}
+.archive-section {
+  border-top: 2px solid #183734;
+  margin-top: 32px;
+  padding: 18px 0;
+  scroll-margin-top: 12px;
+}
+.archive-section header,
+.price-list li {
+  justify-content: space-between;
+}
+.price-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 24px;
+}
+.price-list li,
+.report-link,
+.market-news {
+  padding: 12px 0;
+  border-bottom: 1px solid #ccd6cf;
+}
+.price-list div {
+  text-align: right;
+}
+.price-list a {
+  font-size: 13px;
+}
+.refine input,
+.archive-section select {
+  padding: 7px;
+  border: 1px solid #99aaa4;
+  background: white;
+  max-width: 100%;
+}
+.report-link a {
+  font-weight: 600;
+  text-decoration: none;
+  margin-top: 3px;
+}
+.report-link a:hover {
+  text-decoration: underline;
+}
+.report-link .backlink {
+  font-size: 14px;
+  color: #605d59;
+  font-weight: 400;
+}
+.empty button {
+  display: block;
+  margin-top: 14px;
+}
+@media (max-width: 900px) {
+  .map-home {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+  .map-home .map-card {
+    order: -1;
+    min-height: 520px;
+    height: 72svh;
+  }
+  .map-home .map-sidebar {
+    overflow: visible;
+    border: 0;
+    padding: 16px;
+    width: 100%;
+    position: relative;
+  }
+  .feed {
+    overflow: visible;
+    flex: auto;
+  }
+  .topline,
+  .top .demo {
+    display: none;
+  }
+  .top {
+    gap: 7px;
+    padding-inline: 12px;
+    flex-wrap: nowrap;
+    height: 60px;
+  }
+  .top .brand {
+    font-size: 21px;
+    gap: 6px;
+  }
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+  }
+  .top button {
+    font-size: 13px;
+    padding: 6px 7px;
+    gap: 3px;
+  }
+  .mapbar button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .chips button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .map-sidebar .picker .calendar-block {
+    left: 10px;
+  }
+  .shortcuts {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .tally {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .top .toggle-map svg {
+    display: none;
+  }
+  .top .brand {
+    font-size: 18px;
+  }
+  .brand-logo {
+    width: 24px;
+    height: 24px;
+  }
+}

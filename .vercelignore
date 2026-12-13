@@ -8,3 +8,6 @@ test-results
 playwright-report
 *.tsbuildinfo
 app/.well-known/workflow/
+output/playwright
+.playwright-cli
+.swc

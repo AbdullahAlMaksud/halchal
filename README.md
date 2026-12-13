@@ -1,6 +1,6 @@
-# Dinchitro — A Daily Map of Bangladesh
+# Dinchitro — A daily archive of Bangladesh and world events
 
-Dinchitro (দিনচিত্র) is a public, Bengali-language archive of news and weather in Bangladesh. Pick a date to see where events happened, how they affected people, and what the weather was like across the country's eight divisions. Each news entry links to the original reporting.
+Dinchitro (দিনচিত্র) is a public, Bengali-language archive of Bangladesh and world news, retail prices and local weather. Pick a date to see where events happened, how they affected people, and what the weather was like across the country's eight divisions. Each news entry links to the original reporting.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react)](https://react.dev/)
@@ -9,7 +9,7 @@ Dinchitro (দিনচিত্র) is a public, Bengali-language archive of ne
 [![Vercel](https://img.shields.io/badge/Vercel-Workflow-black?style=for-the-badge&logo=vercel)](https://vercel.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-**[Open the live archive](https://bangladesh-daily-atlas.vercel.app)**
+**[Open the live archive](https://dinchitro.abdullahalmaksud.com/)**
 
 ---
 
@@ -63,7 +63,9 @@ dinchitro/
 
 ## Features
 
-- **Daily news map.** Explore 64 districts. A pin identifies a verified location. When only the district is known, its boundary is highlighted. Stories with national scope appear in a separate view. The sidebar gives the impact assessment and original article links.
+- **Daily news maps.** Switch between Bangladesh and the world. Closing the map combines both sets of events. Mobile starts with the combined archive. Explore 64 districts. A pin identifies a verified location. When only the district is known, its boundary is highlighted. Stories with national scope appear in a separate view. The sidebar gives the impact assessment and original article links.
+- **Reports and corrections.** Reports are grouped by publication day in Dhaka. Events use the local date of occurrence. Each URL is counted once per edition, including unlinked reports. A report can support multiple events. The same event can appear in several regions. Pending corrections retain the original account until a direct authority or two independent publishers corroborate the change.
+- **Market prices.** Twelve retail products across eight divisional cities. Collection checks the Department of Agricultural Marketing report first. An explicitly dated retail quote from a supported publisher can fill a missing cell. Missing values remain blank. No district or national average is substituted.
 - **Human-impact scoring.** The pie chart shows the share of positive, negative, mixed and undetermined events. Flip to the line chart to see how many events received each score. Several articles can support a single event.
 - **Weather heatmaps.** Switch between maximum temperature, minimum temperature and rainfall. Eight divisional reference points supply model values. Inverse-distance weighting estimates the field between available points, and the legend gives the units.
 - **Shareable editions.** Export the selected news or weather map as a PNG with the date, statistics and attribution.
@@ -140,7 +142,7 @@ Run `npm test` for collector, scoring and database checks. For the browser suite
 npm run dev -- --hostname 127.0.0.1 --port 4187
 ```
 
-In a second terminal, run `npm run test:ui`. Use a demo environment without Supabase credentials so the tests can exercise predictable sample editions. Set `PLAYWRIGHT_BASE_URL` to test another loopback address.
+In a second terminal, run `npm run test:ui`. The browser suite intercepts the read endpoint with synthetic data. Set `PLAYWRIGHT_BASE_URL` to test another loopback address.
 
 ---
 
@@ -168,9 +170,15 @@ Use [.env.example](.env.example) as the template for a local `.env.local`. Confi
    on conflict do nothing;
    ```
 
-3. Deploy using Vercel's Next.js preset. Preliminary runs are scheduled for 10:15, 16:15 and 21:15 Asia/Dhaka. The previous day's full edition is scheduled for 07:15. Actual start times depend on the hosting plan. [Cron configuration](vercel.json)
+3. Deploy using Vercel's Next.js preset. Preliminary runs are scheduled hourly at minute 35 in Asia/Dhaka. The previous day's full edition is scheduled for 07:15. Actual start times depend on the hosting plan. [Cron configuration](vercel.json)
 
 ---
+
+## Edition migration
+
+Export a new private backup outside the repository before changing a live archive. Run `node scripts/migrate.mjs <backup-path> --rehearse` first. This restores a disposable PostgreSQL database with the relational indexes and checks counts, associations and retained source copies. Use `node --env-file=.env.local scripts/migrate.mjs <backup-path> --apply` to convert unchanged daily rows with a revision check. Repeat safely after an interrupted run. Backups include the previous edition under `original` and the current event, link, correction and price records.
+
+The [private PostgreSQL projection](supabase/edition-v2.sql) can be installed by a database administrator. It indexes the same records for SQL reporting and rebuilds from the snapshot backups. The API reads versioned snapshots and also accepts older days. In a rollback, pause scheduled writers and restore the previous deployment before comparing revisions. Preserve any updates made since the backup.
 
 ## Contributing
 

@@ -11,3 +11,6 @@ test-results/
 playwright-report/
 .vercel
 /.swc
+/app/.well-known/workflow/
+/output/playwright/
+/.playwright-cli/

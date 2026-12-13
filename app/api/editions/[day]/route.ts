@@ -5,6 +5,17 @@ import { assessment } from "../../../../lib/impact-score.js";
 export const dynamic = "force-dynamic";
 
 // Only the fields used by the public portal leave this server-side route.
+const revision = ({
+  title,
+  reason,
+  tier,
+  summary,
+}: {
+  title: string;
+  reason: string;
+  tier?: string;
+  summary?: string;
+}) => ({ title, reason, tier, summary });
 function publicEdition(s: Log): Log {
   const sourceReports = s.sourceReports?.map(
     ({ name, host, status, received, issues }) => ({
@@ -19,12 +30,63 @@ function publicEdition(s: Log): Log {
   );
   return {
     day: s.day,
+    version: s.version,
+    prices: s.prices?.map(
+      ({ city, day, market, product, unit, min, max, source, official }) => ({
+        city,
+        day,
+        market,
+        product,
+        unit,
+        min,
+        max,
+        source,
+        official,
+      }),
+    ),
     stage: s.stage,
     cutoff: s.cutoff,
     updated: s.updated,
     analysis: s.analysis,
     events: s.events.map(
-      ({ id, title, reason, tier, district, point, national, sources }) => ({
+      ({
+        id,
+        title,
+        reason,
+        tier,
+        district,
+        point,
+        national,
+        sources,
+        day,
+        summary,
+        topic,
+        importance,
+        districts,
+        countries,
+        global,
+        occurredAt,
+        timeZone,
+        disputed,
+        history,
+      }) => ({
+        day,
+        summary,
+        topic,
+        importance,
+        districts,
+        countries,
+        global,
+        occurredAt,
+        timeZone,
+        disputed,
+        history: history?.map(({ previous, next, when, why, sources }) => ({
+          previous: revision(previous),
+          next: revision(next),
+          when,
+          why,
+          sources: sources.map(({ url, publisher }) => ({ url, publisher })),
+        })),
         id,
         title,
         reason,
@@ -33,7 +95,11 @@ function publicEdition(s: Log): Log {
         point,
         national,
         ...assessment(tier),
-        sources: sources.map(({ url, publisher }) => ({ url, publisher })),
+        sources: sources.map(({ url, publisher, publishedAt }) => ({
+          url,
+          publisher,
+          publishedAt,
+        })),
       }),
     ),
     weather: s.weather.map(({ id, name, lat, lon, min, max, rain }) => ({
@@ -45,11 +111,15 @@ function publicEdition(s: Log): Log {
       max,
       rain,
     })),
-    articleLinks: s.articleLinks?.map(({ url, title, publisher }) => ({
-      url,
-      title,
-      publisher,
-    })),
+    articleLinks: s.articleLinks?.map(
+      ({ url, title, publisher, publishedAt, events }) => ({
+        publishedAt,
+        events: events?.map(({ day, id, title }) => ({ day, id, title })),
+        url,
+        title,
+        publisher,
+      }),
+    ),
     sourceReports,
     issues: s.issues?.length
       ? ["এই সংস্করণে কিছু তথ্য অসম্পূর্ণ। সংগ্রহের ফল খবরের উৎস অংশে দেখুন।"]
