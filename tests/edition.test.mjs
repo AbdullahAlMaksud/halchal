@@ -143,3 +143,24 @@ test("8 cities, 12 retail products, exact market date, original unit, press fall
   assert.equal(mergePrices(fallback, rows)[0].max, 11);
   assert.equal(pressPrices([article], "2026-12-13").length, 0);
 });
+test("world borders close without crossing the entire viewport at the antimeridian", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const map = JSON.parse(
+    await readFile(new URL("../public/world.geojson", import.meta.url), "utf8"),
+  );
+  assert.equal(map.features.length, 235);
+  for (const f of map.features) {
+    const g = f.geometry;
+    for (const polygon of g.type === "Polygon"
+      ? [g.coordinates]
+      : g.coordinates)
+      for (const ring of polygon) {
+        assert.deepEqual(ring[0], ring.at(-1));
+        assert.ok(ring.length >= 4);
+        assert.ok(
+          ring.every(([x], i) => !i || Math.abs(x - ring[i - 1][0]) <= 180),
+          f.properties.id,
+        );
+      }
+  }
+});
