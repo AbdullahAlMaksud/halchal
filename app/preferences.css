@@ -15,6 +15,22 @@
   --brand: #151515;
   --bright: #fff;
 }
+[data-palette="blue"] {
+  --brand: #1d56bf;
+  --bright: #89baff;
+}
+[data-palette="green"] {
+  --brand: #08734f;
+  --bright: #61dbac;
+}
+[data-palette="purple"] {
+  --brand: #7436b5;
+  --bright: #c6a1ff;
+}
+[data-palette="orange"] {
+  --brand: #b74708;
+  --bright: #ffab70;
+}
 :root {
   --rose: var(--brand);
   --tint: color-mix(in srgb, var(--rose) 7%, var(--paper));
@@ -192,6 +208,14 @@ body,
   gap: 3px;
   padding: 4px;
 }
+.pref.palette > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pref.palette button:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: -2px;
+}
 .preferences-dialog .pref button {
   font-size: 0.9rem;
   line-height: 1.4;
@@ -225,6 +249,10 @@ body,
   border-radius: 50%;
   color: white;
   flex-shrink: 0;
+}
+html[data-theme="dark"] .pref.palette i {
+  background: var(--bright);
+  color: var(--paper);
 }
 .pref i svg.lucide {
   width: 13px;
@@ -327,6 +355,9 @@ html[data-theme="dark"] [data-slot="dialog-overlay"] {
   }
   .preferences-dialog .palette button {
     flex-direction: column;
+    gap: 4px;
+    padding-inline: 0;
+    font-size: min(0.83rem, 3.65vw);
   }
   html:is([data-size="large"], [data-size="largest"]) .navigation button {
     font-size: min(0.8rem, 3.4vw);

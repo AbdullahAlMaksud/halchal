@@ -571,6 +571,53 @@ test("search focuses the archive and the sidebar closes on desktop resize", asyn
   }
 });
 
+test("all accent colors work in both themes and survive a reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".launch")).toHaveCount(0);
+  const root = page.locator("html");
+  const dialog = page.getByRole("dialog", { name: "সেটিংস" });
+  const openSettings = async () => {
+    await openMenu(page);
+    await page.getByRole("button", { name: "প্রোফাইল" }).click();
+    await page.getByRole("button", { name: "সেটিংস" }).click();
+    await expect(dialog).toBeVisible();
+  };
+  await openSettings();
+  const palette = dialog.locator(".palette");
+  const choices = palette.getByRole("button");
+  await expect(choices).toHaveCount(8);
+  for (const mode of ["আলো", "অন্ধকার"]) {
+    await dialog.getByRole("button", { name: mode, exact: true }).click();
+    const colors = new Set<string>();
+    for (const choice of await choices.all()) {
+      await choice.click();
+      await expect(choice).toHaveAttribute("aria-pressed", "true");
+      const swatch = await choice
+        .locator("i")
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      await expect(page.locator(".navigation [aria-selected=true]")).toHaveCSS(
+        "color",
+        swatch,
+      );
+      colors.add(swatch);
+    }
+    expect(colors.size).toBe(8);
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
+  await page.reload();
+  await expect(root).toHaveAttribute("data-palette", "orange");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".launch")).toHaveCount(0);
+  await openSettings();
+  await dialog.locator(".reset-reader").click();
+  await expect(root).toHaveAttribute("data-palette", "red");
+  await expect(root).toHaveAttribute("data-theme", "light");
+});
+
 test("unpublished market days use dated, city-specific reports", async ({
   page,
 }) => {

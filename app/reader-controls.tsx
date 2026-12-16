@@ -24,7 +24,16 @@ import { Button } from "./ui/button";
 
 const options = {
   theme: { light: "আলো", dark: "অন্ধকার", system: "সিস্টেম" },
-  palette: { red: "লাল", crimson: "গাঢ় লাল", gray: "ধূসর", black: "কালো" },
+  palette: {
+    red: "লাল",
+    crimson: "গাঢ় লাল",
+    gray: "ধূসর",
+    black: "কালো",
+    blue: "নীল",
+    green: "সবুজ",
+    purple: "বেগুনি",
+    orange: "কমলা",
+  },
   size: { small: "ছোট", normal: "স্বাভাবিক", large: "বড়", largest: "আরও বড়" },
   font: { mixed: "দুই ফন্ট", noto: "নটো সেরিফ", purno: "পূর্ণ" },
   view: { normal: "সাধারণ", map: "ম্যাপ" },
