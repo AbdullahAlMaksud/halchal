@@ -755,7 +755,63 @@ export default function Portal() {
           <span>হালচাল</span>
         </Button>
         <div className="masthead-right">
+          <div className="edition-area">
+            <Choice
+              label="সংস্করণ"
+              value={scope}
+              onChange={(value) => region(value as Scope)}
+              icon={
+                scope === "bd" ? (
+                  <MapPinned />
+                ) : scope === "world" ? (
+                  <Earth />
+                ) : (
+                  <Layers3 />
+                )
+              }
+              options={[
+                ["all", "সব অঞ্চল"],
+                ["bd", "বাংলাদেশ"],
+                ["world", "আন্তর্জাতিক"],
+              ]}
+            />
+            <Button
+              className="view-toggle"
+              role="switch"
+              aria-checked={mapOpen}
+              aria-label="ম্যাপ ভিউ"
+              title={mapOpen ? "সাধারণ ভিউতে দেখুন" : "ম্যাপ ভিউতে দেখুন"}
+              onClick={toggleMap}
+            >
+              <LayoutGrid />
+              <MapIcon />
+            </Button>
+          </div>
           <div className="nav-actions">
+            <QuickFilter
+              topics={topics}
+              topic={topic}
+              impact={impact}
+              tone={tone}
+              apply={applyFilter}
+            />
+            <Button
+              className="nav-search"
+              title="খবর খুঁজুন"
+              aria-label="খবর খুঁজুন"
+              onClick={() => {
+                navigate("links");
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLInputElement>(
+                      "#links input[type=search]",
+                    )
+                    ?.focus(),
+                );
+              }}
+            >
+              <Search />
+            </Button>
             <Profile
               session={session}
               ready={ready}
@@ -801,62 +857,6 @@ export default function Portal() {
                 </Collapsible>
               )}
             </Profile>
-            <QuickFilter
-              topics={topics}
-              topic={topic}
-              impact={impact}
-              tone={tone}
-              apply={applyFilter}
-            />
-            <Button
-              className="nav-search"
-              title="খবর খুঁজুন"
-              aria-label="খবর খুঁজুন"
-              onClick={() => {
-                navigate("links");
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector<HTMLInputElement>(
-                      "#links input[type=search]",
-                    )
-                    ?.focus(),
-                );
-              }}
-            >
-              <Search />
-            </Button>
-          </div>
-          <div className="edition-area">
-            <Choice
-              label="সংস্করণ"
-              value={scope}
-              onChange={(value) => region(value as Scope)}
-              icon={
-                scope === "bd" ? (
-                  <MapPinned />
-                ) : scope === "world" ? (
-                  <Earth />
-                ) : (
-                  <Layers3 />
-                )
-              }
-              options={[
-                ["all", "সব অঞ্চল"],
-                ["bd", "বাংলাদেশ"],
-                ["world", "আন্তর্জাতিক"],
-              ]}
-            />
-            <Button
-              className="view-toggle"
-              role="switch"
-              aria-checked={mapOpen}
-              aria-label="ম্যাপ ভিউ"
-              title={mapOpen ? "সাধারণ ভিউতে দেখুন" : "ম্যাপ ভিউতে দেখুন"}
-              onClick={toggleMap}
-            >
-              <LayoutGrid />
-              <MapIcon />
-            </Button>
           </div>
         </div>
         <TabsList

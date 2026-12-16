@@ -66,7 +66,7 @@ export default function Profile({
           <Popover.Content
             className="profile-menu"
             sideOffset={8}
-            align="start"
+            align="end"
             aria-label="প্রোফাইল মেনু"
             collisionPadding={12}
           >

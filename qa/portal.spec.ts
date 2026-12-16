@@ -453,7 +453,6 @@ test("the overview aligns the brief, displays serif digits and spans latest news
   const date = await box(".masthead-left .pick-date");
   const edition = await box(".edition-area [role=combobox]");
   const views = await box(".edition-area [role=switch]");
-  expect(date.x + date.width).toBeLessThan(edition.x);
   expect(edition.x + edition.width).toBeLessThanOrEqual(views.x);
   expect(edition.y + edition.height / 2).toBeCloseTo(
     views.y + views.height / 2,
@@ -462,13 +461,21 @@ test("the overview aligns the brief, displays serif digits and spans latest news
   const profile = await box(".profile-trigger");
   const filter = await box(".filter-control");
   const search = await box(".nav-search");
-  expect(profile.x + profile.width).toBeLessThanOrEqual(filter.x);
+  expect(views.x + views.width).toBeLessThan(filter.x);
   expect(filter.x + filter.width).toBeLessThanOrEqual(search.x);
+  expect(search.x + search.width).toBeLessThanOrEqual(profile.x);
+  for (const control of [filter, search, profile]) {
+    expect(control.y + control.height / 2).toBeCloseTo(
+      views.y + views.height / 2,
+      0,
+    );
+  }
   const logo = await box(".masthead .brand");
-  expect(profile.x).toBeGreaterThan(logo.x + logo.width);
+  expect(date.x + date.width).toBeLessThan(logo.x);
   if (info.project.name === "desktop") {
-    expect(date.x + date.width).toBeLessThan(logo.x);
-    expect(search.x + search.width).toBeLessThan(edition.x);
+    expect(logo.x + logo.width).toBeLessThan(edition.x);
+  } else {
+    expect(logo.y + logo.height).toBeLessThan(edition.y);
   }
   const iso = await page.locator(".pick-date time").getAttribute("datetime");
   await expect(page.locator(".pick-date .weekday")).toHaveText(
