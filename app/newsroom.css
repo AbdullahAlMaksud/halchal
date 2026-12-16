@@ -546,18 +546,6 @@
     height: 7px;
     width: 7px;
   }
-  .filter-control[data-slot] {
-    padding: 4px 8px;
-    gap: 5px;
-    min-height: 32px;
-  }
-  .filter-control[data-slot] {
-    height: 38px;
-    width: 38px;
-  }
-  .filter-control span {
-    display: none;
-  }
   .navigation button {
     font-size: 0.8125rem;
     gap: 3px;

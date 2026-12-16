@@ -10,6 +10,7 @@ import { ImpactFilter } from "./impact-filter";
 import Launch from "./launch";
 import { useMarketPrices } from "./use-market-prices";
 import { Button } from "./ui/button";
+import { Sidebar } from "./ui/sidebar";
 
 import AddLink from "./add-link";
 import { RecentReports, Story, Markets, Links } from "./archive";
@@ -165,6 +166,7 @@ export default function Portal() {
   const activeGeo = worldMap ? worldGeo : geo;
   const pane = useRef<HTMLDivElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [firstLoad, setFirstLoad] = useState(false);
   const focusMap = useRef<HTMLButtonElement>(null);
@@ -730,6 +732,16 @@ export default function Portal() {
         </span>
       </div>
     );
+  function searchNews() {
+    setSidebarOpen(false);
+    navigate("links");
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLInputElement>("#links input[type=search]")
+        ?.focus(),
+    );
+  }
+  const viewHint = mapOpen ? "সাধারণ ভিউতে দেখুন" : "ম্যাপ ভিউতে দেখুন";
   return (
     <Tabs
       value={section === "report" ? "news" : section}
@@ -743,6 +755,20 @@ export default function Portal() {
     >
       <Launch loaded={firstLoad && (!mapOpen || !!activeGeo || !!mapError)} />
       <header className="masthead">
+        <div className="mobile-tools">
+          <Button
+            role="switch"
+            aria-checked={mapOpen}
+            aria-label="ম্যাপ ভিউ"
+            title={viewHint}
+            onClick={toggleMap}
+          >
+            {mapOpen ? <LayoutGrid /> : <MapIcon />}
+          </Button>
+          <Button onClick={searchNews} aria-label="খবর খুঁজুন" title="খবর খুঁজুন">
+            <Search />
+          </Button>
+        </div>
         <div className="masthead-left date-tools">
           <DatePicker key={day} day={day} onSelect={changeDay} onMove={move} />
         </div>
@@ -754,111 +780,137 @@ export default function Portal() {
           <Globe2 className="brand-mark" fill="none" />
           <span>হালচাল</span>
         </Button>
-        <div className="masthead-right">
-          <div className="edition-area">
-            <Choice
-              label="সংস্করণ"
-              value={scope}
-              onChange={(value) => region(value as Scope)}
-              icon={
-                scope === "bd" ? (
-                  <MapPinned />
-                ) : scope === "world" ? (
-                  <Earth />
+        <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <div className="masthead-right">
+            <div className="edition-area">
+              {sidebarOpen && <h3>সংস্করণ</h3>}
+              <Choice
+                label="সংস্করণ"
+                value={scope}
+                onChange={(value) => {
+                  region(value as Scope);
+                  setSidebarOpen(false);
+                }}
+                icon={
+                  scope === "bd" ? (
+                    <MapPinned />
+                  ) : scope === "world" ? (
+                    <Earth />
+                  ) : (
+                    <Layers3 />
+                  )
+                }
+                options={[
+                  ["all", "সব অঞ্চল"],
+                  ["bd", "বাংলাদেশ"],
+                  ["world", "আন্তর্জাতিক"],
+                ]}
+              />
+              {sidebarOpen && <h3>ভিউ মোড</h3>}
+              <Button
+                className="view-toggle"
+                role="switch"
+                aria-checked={mapOpen}
+                aria-label="ম্যাপ ভিউ"
+                title={viewHint}
+                onClick={() => {
+                  toggleMap();
+                  setSidebarOpen(false);
+                }}
+              >
+                {sidebarOpen ? (
+                  <>
+                    <span>
+                      <LayoutGrid />
+                      সাধারণ
+                    </span>
+                    <span>
+                      <MapIcon />
+                      ম্যাপ
+                    </span>
+                  </>
                 ) : (
-                  <Layers3 />
-                )
-              }
-              options={[
-                ["all", "সব অঞ্চল"],
-                ["bd", "বাংলাদেশ"],
-                ["world", "আন্তর্জাতিক"],
-              ]}
-            />
-            <Button
-              className="view-toggle"
-              role="switch"
-              aria-checked={mapOpen}
-              aria-label="ম্যাপ ভিউ"
-              title={mapOpen ? "সাধারণ ভিউতে দেখুন" : "ম্যাপ ভিউতে দেখুন"}
-              onClick={toggleMap}
-            >
-              <LayoutGrid />
-              <MapIcon />
-            </Button>
-          </div>
-          <div className="nav-actions">
-            <QuickFilter
-              topics={topics}
-              topic={topic}
-              impact={impact}
-              tone={tone}
-              apply={applyFilter}
-            />
-            <Button
-              className="nav-search"
-              title="খবর খুঁজুন"
-              aria-label="খবর খুঁজুন"
-              onClick={() => {
-                navigate("links");
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector<HTMLInputElement>(
-                      "#links input[type=search]",
-                    )
-                    ?.focus(),
-                );
-              }}
-            >
-              <Search />
-            </Button>
-            <Profile
-              session={session}
-              ready={ready}
-              demo={demo}
-              canLogin={!!client}
-              access={access?.id === accountId ? access?.status : undefined}
-              activeFilter={tone !== "all"}
-              open={profileOpen}
-              onOpenChange={setProfileOpen}
-              login={login}
-              logout={async () => {
-                const result = await client?.auth.signOut();
-                setProfileOpen(false);
-                setLoginError(
-                  result?.error ? "সাইন আউট করা যায়নি। আবার চেষ্টা করুন।" : "",
-                );
-              }}
-              settings={() => setSettingsOpen(true)}
-            >
-              {permitted && <h2>প্রকাশনার কাজ · {day && dayTitle(day)}</h2>}
-              {permitted && session && (
-                <AddLink
-                  token={session.access_token}
-                  day={day}
-                  saved={(date) => {
-                    changeDay(date);
-                    reloadDay();
-                  }}
-                />
-              )}
+                  <>
+                    <LayoutGrid />
+                    <MapIcon />
+                  </>
+                )}
+              </Button>
+            </div>
+            <div className="nav-actions">
+              <QuickFilter
+                topics={topics}
+                topic={topic}
+                impact={impact}
+                tone={tone}
+                apply={(category, value) => {
+                  setSidebarOpen(false);
+                  applyFilter(category, value);
+                }}
+              />
+              <Button
+                className="nav-search"
+                title="খবর খুঁজুন"
+                aria-label="খবর খুঁজুন"
+                onClick={searchNews}
+              >
+                <Search />
+                {sidebarOpen && "খবর খুঁজুন"}
+              </Button>
+              <Profile
+                session={session}
+                ready={ready}
+                demo={demo}
+                canLogin={!!client}
+                access={access?.id === accountId ? access?.status : undefined}
+                activeFilter={tone !== "all"}
+                open={profileOpen}
+                onOpenChange={(open) => {
+                  setSidebarOpen(false);
+                  setProfileOpen(open);
+                }}
+                login={login}
+                logout={async () => {
+                  const result = await client?.auth.signOut();
+                  setProfileOpen(false);
+                  setLoginError(
+                    result?.error ? "সাইন আউট করা যায়নি। আবার চেষ্টা করুন।" : "",
+                  );
+                }}
+                settings={() => {
+                  setSidebarOpen(false);
+                  setSettingsOpen(true);
+                }}
+              >
+                {permitted && <h2>প্রকাশনার কাজ · {day && dayTitle(day)}</h2>}
+                {permitted && session && (
+                  <AddLink
+                    token={session.access_token}
+                    day={day}
+                    saved={(date) => {
+                      changeDay(date);
+                      reloadDay();
+                    }}
+                  />
+                )}
 
-              {session && permitted && (
-                <Collapsible className="operator">
-                  <CollapsibleTrigger>অপারেটরের কাজ</CollapsibleTrigger>
-                  <CollapsibleContent forceMount>
-                    <RunPanel
-                      key={day}
-                      day={day}
-                      token={session.access_token}
-                      done={reloadDay}
-                    />
-                  </CollapsibleContent>
-                </Collapsible>
-              )}
-            </Profile>
+                {session && permitted && (
+                  <Collapsible className="operator">
+                    <CollapsibleTrigger>অপারেটরের কাজ</CollapsibleTrigger>
+                    <CollapsibleContent forceMount>
+                      <RunPanel
+                        key={day}
+                        day={day}
+                        token={session.access_token}
+                        done={reloadDay}
+                      />
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </Profile>
+            </div>
           </div>
-        </div>
+        </Sidebar>
         <TabsList
           className="navigation"
           variant="line"

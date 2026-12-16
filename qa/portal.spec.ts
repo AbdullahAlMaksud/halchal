@@ -1,5 +1,14 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { sampleLog } from "../lib/sample";
+async function openMenu(page: Page) {
+  if (page.viewportSize()!.width <= 820)
+    await page.getByRole("button", { name: "মেনু খুলুন" }).click();
+}
+
+async function toggleView(page: Page) {
+  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/markets/*", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/editions/*", async (route) => {
@@ -36,9 +45,10 @@ test("district selection, score, sources, calendar, weather and share", async ({
     await expect(page.locator(tag)).toHaveAttribute("content", /^হালচাল - /);
   await expect(page.locator("[data-slot=tabs-list]")).toHaveCount(1);
   await expect(page.locator(".lead")).toBeVisible();
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "বাংলাদেশ", exact: true }).click();
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   const polygons = page.locator(".leaflet-district-boundaries-pane path");
   await expect(polygons).toHaveCount(64);
   await expect(page.locator(".map-zoom [data-slot=button]")).toHaveCount(2);
@@ -46,9 +56,14 @@ test("district selection, score, sources, calendar, weather and share", async ({
   const negative = page
     .locator('.leaflet-district-boundaries-pane path[fill="#bd483c"]')
     .first();
+  // Leaflet moves hovered paths to the front, so DOM order can change.
+  await page.mouse.move(0, 0);
   await negative.dispatchEvent("mouseover");
-  await expect(polygons.last()).toHaveAttribute("stroke-width", "2");
-  await polygons.last().dispatchEvent("click");
+  const hovered = page.locator(
+    '.leaflet-district-boundaries-pane path[fill="#bd483c"][stroke-width="2"]',
+  );
+  await expect(hovered).toHaveCount(1);
+  await hovered.dispatchEvent("click");
   await expect(page.locator(".story")).toHaveCount(1);
   await expect(page.locator(".clear")).toBeVisible();
   await page.locator(".story-trigger").click();
@@ -82,9 +97,9 @@ test("district selection, score, sources, calendar, weather and share", async ({
   await page.locator('button[data-date="' + prev + '"]').click();
   await expect(page.locator(".picker")).not.toBeVisible();
   await expect(page.locator(".stage")).toHaveText("পূর্ণ দিনের সংস্করণ");
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   await expect(page.locator(".brief")).toContainText("দিনশেষের প্রতিবেদন");
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   await page.getByRole("button", { name: "প্রভাব ও সূত্র", exact: true }).click();
   await expect(page.locator(".impact-pie")).toBeVisible();
   for (const chart of [".impact-chart", ".day-graph"]) {
@@ -143,7 +158,6 @@ test("district selection, score, sources, calendar, weather and share", async ({
 });
 test("day archive, both maps, filters and price coverage", async ({ page }) => {
   await page.goto("/");
-  const toggle = page.getByRole("switch", { name: "ম্যাপ ভিউ" });
   const cards = page.locator(".story");
   await expect(page.locator(".atlas-map")).toHaveCount(0);
   await expect(page.locator(".snapshot")).toContainText("৮টি বিশ্লেষিত ঘটনা");
@@ -151,12 +165,14 @@ test("day archive, both maps, filters and price coverage", async ({ page }) => {
   await page.locator(".cover").click();
   await expect(page.getByRole("dialog")).toContainText("স্কোর");
   await page.keyboard.press("Escape");
-  await toggle.click();
-  await expect(toggle).toBeChecked();
+  await toggleView(page);
+  await expect(page.getByRole("switch", { name: "ম্যাপ ভিউ" })).toBeChecked();
   await expect(cards).toHaveCount(8);
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "বাংলাদেশ", exact: true }).click();
   await expect(cards).toHaveCount(7);
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "আন্তর্জাতিক", exact: true }).click();
   await expect(cards).toHaveCount(1);
@@ -164,10 +180,12 @@ test("day archive, both maps, filters and price coverage", async ({ page }) => {
     page.locator('.leaflet-district-boundaries-pane path[fill="#147655"]'),
   ).toHaveCount(2);
   await expect(cards).toContainText("জলবায়ু সম্মেলনে");
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   await expect(page.locator(".lead")).toContainText("জলবায়ু সম্মেলনে");
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "সব অঞ্চল", exact: true }).click();
+  await openMenu(page);
   await page.getByRole("button", { name: "প্রোফাইল" }).click();
   await expect(page.getByRole("button", { name: "সাইন ইন" })).toBeVisible();
   await page.getByRole("button", { name: "সেটিংস" }).click();
@@ -179,6 +197,7 @@ test("day archive, both maps, filters and price coverage", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".snapshot")).toContainText("২টি বিশ্লেষিত ঘটনা");
   await page.getByRole("button", { name: "শুধু নেতিবাচক খবর" }).click();
+  await openMenu(page);
   await page.getByRole("button", { name: "ফিল্টার", exact: true }).click();
   await page
     .getByRole("dialog")
@@ -187,15 +206,17 @@ test("day archive, both maps, filters and price coverage", async ({ page }) => {
   await page.getByRole("button", { name: "খবর দেখুন", exact: true }).click();
   await expect(page.locator(".cover")).toContainText("চিকিৎসাকেন্দ্রে");
   await page.locator(".active-filters button").click();
-  await toggle.click();
+  await toggleView(page);
   await expect(cards).toHaveCount(8);
   for (const [i, n] of [8, 4, 2, 1, 1].entries()) {
     await page.locator(".chips button").nth(i).click();
     await expect(cards).toHaveCount(n);
   }
   await page.getByRole("tab", { name: "বাজারদর", exact: true }).click();
+  await openMenu(page);
   await expect(page.locator(".masthead-right [role=combobox]")).toBeVisible();
   await expect(page.locator(".masthead-right .filter-control")).toBeVisible();
+  if (page.viewportSize()!.width <= 820) await page.keyboard.press("Escape");
   await expect(page.locator(".masthead-left .pick-date")).toBeVisible();
   await page.locator("#markets [role=combobox]").click();
   await expect(page.getByRole("option")).toHaveCount(8);
@@ -242,11 +263,13 @@ test("unlinked reports remain readable before event confirmation", async ({
   });
   await page.goto("/");
   await expect(page.locator(".cover")).toContainText("দেশের সংবাদ");
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   await expect(page.locator(".recent a")).toHaveCount(2);
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "বাংলাদেশ", exact: true }).click();
   await expect(page.locator(".recent a")).toHaveText(/দেশের সংবাদ/);
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "আন্তর্জাতিক", exact: true }).click();
   await expect(page.locator(".recent a")).toHaveText(/বিশ্বের সংবাদ/);
@@ -257,6 +280,7 @@ test("unlinked reports remain readable before event confirmation", async ({
     .locator(".publishers li")
     .filter({ hasText: "ঢাকা পোস্ট" });
   await expect(source).not.toContainText("পোর্টাল ফিড · ১টি লিংক");
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "সব অঞ্চল", exact: true }).click();
   await expect(source).toContainText("পোর্টাল ফিড · ১টি লিংক");
@@ -271,9 +295,10 @@ test("only the reading pane scrolls on desktop in all four sections", async ({
 }, info) => {
   test.skip(info.project.name !== "desktop");
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("combobox", { name: "সংস্করণ" }).click();
   await page.getByRole("option", { name: "বাংলাদেশ", exact: true }).click();
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   await expect(page.locator(".story")).toHaveCount(7);
   const feed = page.locator(".feed");
   for (const [width, height] of [
@@ -324,7 +349,7 @@ test("only the reading pane scrolls on desktop in all four sections", async ({
   await expect(page.locator(".map-card")).toHaveCSS("height", "540px");
   await page.keyboard.press("Escape");
   await expect(feed).toBeVisible();
-  await page.getByRole("switch", { name: "ম্যাপ ভিউ" }).click();
+  await toggleView(page);
   await page.getByRole("tab", { name: "এক নজরে", exact: true }).click();
   await expect(page.locator(".snapshot")).toContainText("৭টি বিশ্লেষিত ঘটনা");
   expect(
@@ -451,31 +476,52 @@ test("the overview aligns the brief, displays serif digits and spans latest news
     expect(x + width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
   }
   const date = await box(".masthead-left .pick-date");
-  const edition = await box(".edition-area [role=combobox]");
-  const views = await box(".edition-area [role=switch]");
-  expect(edition.x + edition.width).toBeLessThanOrEqual(views.x);
-  expect(edition.y + edition.height / 2).toBeCloseTo(
-    views.y + views.height / 2,
-    0,
-  );
-  const profile = await box(".profile-trigger");
-  const filter = await box(".filter-control");
-  const search = await box(".nav-search");
-  expect(views.x + views.width).toBeLessThan(filter.x);
-  expect(filter.x + filter.width).toBeLessThanOrEqual(search.x);
-  expect(search.x + search.width).toBeLessThanOrEqual(profile.x);
-  for (const control of [filter, search, profile]) {
-    expect(control.y + control.height / 2).toBeCloseTo(
+  const logo = await box(".masthead .brand");
+  if (info.project.name === "desktop") {
+    const edition = await box(".edition-area [role=combobox]");
+    const views = await box(".edition-area [role=switch]");
+    expect(edition.x + edition.width).toBeLessThanOrEqual(views.x);
+    expect(edition.y + edition.height / 2).toBeCloseTo(
       views.y + views.height / 2,
       0,
     );
-  }
-  const logo = await box(".masthead .brand");
-  expect(date.x + date.width).toBeLessThan(logo.x);
-  if (info.project.name === "desktop") {
+    const profile = await box(".profile-trigger");
+    const filter = await box(".filter-control");
+    const search = await box(".nav-search");
+    expect(views.x + views.width).toBeLessThan(filter.x);
+    expect(filter.x + filter.width).toBeLessThanOrEqual(search.x);
+    expect(search.x + search.width).toBeLessThanOrEqual(profile.x);
+    for (const control of [filter, search, profile]) {
+      expect(control.y + control.height / 2).toBeCloseTo(
+        views.y + views.height / 2,
+        0,
+      );
+    }
+    expect(date.x + date.width).toBeLessThan(logo.x);
     expect(logo.x + logo.width).toBeLessThan(edition.x);
   } else {
-    expect(logo.y + logo.height).toBeLessThan(edition.y);
+    const tabs = await box(".navigation");
+    const view = await box(".mobile-tools [role=switch]");
+    const search = await box(".mobile-tools button:last-child");
+    const menu = await box(".sidebar-trigger");
+    expect(view.x + view.width).toBeLessThanOrEqual(search.x);
+    expect(search.x + search.width).toBeLessThan(logo.x);
+    expect(menu.x).toBeGreaterThan(logo.x + logo.width);
+    expect(date.x + date.width / 2).toBeCloseTo(
+      page.viewportSize()!.width / 2,
+      0,
+    );
+    expect(logo.y + logo.height).toBeLessThanOrEqual(date.y);
+    expect(date.y + date.height).toBeLessThanOrEqual(tabs.y);
+    await expect(page.locator(".masthead-right")).toBeHidden();
+    await openMenu(page);
+    const sidebar = page.getByRole("dialog", { name: "মেনু", exact: true });
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar.getByRole("combobox")).toBeVisible();
+    await expect(sidebar.getByRole("switch")).toBeVisible();
+    await expect(sidebar.getByText("ফিল্টার", { exact: true })).toBeVisible();
+    await sidebar.getByRole("button", { name: "মেনু বন্ধ করুন" }).click();
+    await expect(sidebar).toHaveCount(0);
   }
   const iso = await page.locator(".pick-date time").getAttribute("datetime");
   await expect(page.locator(".pick-date .weekday")).toHaveText(
@@ -502,6 +548,27 @@ test("the overview aligns the brief, displays serif digits and spans latest news
   await expect(page.locator(".impact-chart")).toBeVisible();
   await page.getByRole("tab", { name: "এক নজরে" }).click();
   await expect(page.locator(".snapshot")).toBeVisible();
+});
+
+test("search focuses the archive and the sidebar closes on desktop resize", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await expect(page.locator(".launch")).toHaveCount(0);
+  await page.getByRole("button", { name: "খবর খুঁজুন" }).click();
+  await expect(page.locator("#links input[type=search]")).toBeFocused();
+  await expect(page.locator(".mobile-sidebar")).toHaveCount(0);
+  if (info.project.name === "mobile") {
+    await openMenu(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "মেনু খুলুন" })).toBeFocused();
+    await openMenu(page);
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await expect(page.locator(".mobile-sidebar")).toHaveCount(0);
+    await expect(
+      page.locator(".masthead-right .profile-trigger"),
+    ).toBeVisible();
+  }
 });
 
 test("unpublished market days use dated, city-specific reports", async ({

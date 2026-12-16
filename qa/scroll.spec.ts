@@ -35,6 +35,7 @@ test("Lenis smooths the news feed and settings independently", async ({
   await page.mouse.wheel(0, -360);
   await expect.poll(top).toBe(0);
 
+  if (mobile) await page.getByRole("button", { name: "মেনু খুলুন" }).click();
   await page.getByRole("button", { name: "প্রোফাইল" }).click();
   await page.getByRole("button", { name: "সেটিংস" }).click();
   const dialog = page.getByRole("dialog", { name: "সেটিংস" });

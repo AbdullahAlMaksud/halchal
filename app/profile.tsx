@@ -59,6 +59,7 @@ export default function Profile({
             title="প্রোফাইল"
           >
             <CircleUserRound />
+            <span className="profile-label">প্রোফাইল</span>
             {(user || activeFilter) && <i />}
           </Button>
         </Popover.Trigger>
