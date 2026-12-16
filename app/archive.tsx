@@ -11,6 +11,7 @@ import { ImpactBadge, ImpactFilter } from "./impact-filter";
 import type { Impact } from "../lib/atlas";
 import { Button } from "./ui/button";
 import { useState } from "react";
+import type { useMarketPrices } from "./use-market-prices";
 import {
   bn,
   clock,
@@ -40,21 +41,7 @@ export function RecentReports({
   scope: "bd" | "world" | "all";
 }) {
   const links = (log.articleLinks ?? [])
-    .filter((a) => {
-      if (scope === "all") return true;
-      const desk = a.url.split("/").slice(3, 6);
-      return scope === "world"
-        ? desk.some((slug) =>
-            /^(world|international|global|international-news|world-news)$/i.test(
-              slug,
-            ),
-          )
-        : desk.some((slug) =>
-            /^(national|bangladesh|country|district|dhaka|city|country-news|saradesh)$/i.test(
-              slug,
-            ),
-          );
-    })
+    .slice()
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
     .slice(0, 8);
   if (!links.length) return null;
@@ -78,6 +65,15 @@ export function RecentReports({
     </section>
   );
 }
+export function locationOf(e: NewsEvent) {
+  return e.national
+    ? "সারা দেশ"
+    : e.global
+      ? "বিশ্বজুড়ে"
+      : idsOf(e)
+          .map((id: string) => names[id] || id)
+          .join(", ");
+}
 export function Story({
   item: e,
   day,
@@ -89,13 +85,7 @@ export function Story({
   opened: boolean;
   highlight: (ids: string[]) => void;
 }) {
-  const location = e.national
-    ? "সারা দেশ"
-    : e.global
-      ? "বিশ্বজুড়ে"
-      : idsOf(e)
-          .map((id: string) => names[id] || id)
-          .join(", ");
+  const location = locationOf(e);
   return (
     <Collapsible
       onMouseEnter={() => highlight(idsOf(e))}
@@ -173,25 +163,28 @@ function range(min: number, max: number) {
 }
 export function Markets({
   log,
-  city,
+  market,
   setCity,
 }: {
   log: Log;
-  city: string;
+  market: ReturnType<typeof useMarketPrices>;
   setCity: (id: string) => void;
 }) {
   const news =
     log.articleLinks?.filter((a) =>
       /বাজারদর|বাজারে|দ্রব্যমূল্য|নিত্যপণ্য|দাম বে|দাম কম|খুচরা|মূল্যবৃদ্ধি/.test(a.title),
     ) ?? [];
-  const dayPrices = log.prices?.filter((p) => p.day === log.day) ?? [];
-  const data = dayPrices.filter((p) => p.city === city);
-  const portal = dayPrices.some((p) => p.city === "portal");
+  const { prices, city, failed, loading, retry } = market;
+  const data = prices.filter((p) => p.city === city);
+  const priceDay = data[0]?.day;
   const agency = data.find((p) => p.provider === "moa");
   const options: [string, string][] = places.map(([id, name]) => [id, name]);
-  if (portal) options.unshift(["portal", "পোর্টালের দর"]);
-  const available = places.filter(([id]) =>
-    dayPrices.some((p) => p.city === id),
+  if (city === "portal" || prices.some((p) => p.city === "portal"))
+    options.unshift(["portal", "পোর্টালের দর"]);
+  const available = options.filter(
+    ([id]) =>
+      prices.some((p) => p.city === id) &&
+      (id !== "portal" || city !== "portal"),
   );
   return (
     <section id="markets" className="archive-section">
@@ -204,20 +197,42 @@ export function Markets({
           options={options}
         />
       </header>
-      <p>
-        {dayTitle(log.day)} · খুচরা মূল্য · {bn(data.length)}/{bn(products.length)}{" "}
-        পণ্যের দর পাওয়া গেছে
-      </p>
-      {city === "portal" && (
-        <p className="price-note">
-          এ দর কোনো নির্দিষ্ট শহরের নয়। স্থানীয় খুচরা দর দেখতে শহর বাছুন।
-        </p>
-      )}
-      {!data.length && (
-        <p className="price-note">
-          নির্বাচিত শহরের জন্য এ দিনের খুচরা দর পাওয়া যায়নি।
-        </p>
-      )}
+      <div aria-live="polite">
+        {priceDay ? (
+          <>
+            <p className="rate-date">
+              <strong>{dayTitle(priceDay)}</strong> · বাংলাদেশের খুচরা মূল্য ·{" "}
+              {bn(data.length)}/{bn(products.length)} পণ্যের দর
+            </p>
+            {priceDay !== log.day && (
+              <p className="price-note">
+                {dayTitle(log.day)} তারিখের দর পাওয়া যায়নি। সর্বশেষ প্রকাশিত দর
+                দেখানো হচ্ছে ({dayTitle(priceDay)})।
+              </p>
+            )}
+            {city === "portal" && (
+              <p className="rate-origin">
+                এ দর কোনো নির্দিষ্ট শহরের নয়। স্থানীয় খুচরা দর দেখতে শহর বাছুন।
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="price-note">
+            {loading ? (
+              "সর্বশেষ প্রকাশিত দর খোঁজা হচ্ছে…"
+            ) : failed ? (
+              <>
+                আগের দর লোড করা যায়নি।{" "}
+                <Button onClick={retry}>আবার চেষ্টা করুন</Button>
+              </>
+            ) : (
+              <>
+                {dayTitle(log.day)} ও আগের ৭ দিনে এই এলাকার খুচরা দর পাওয়া যায়নি।
+              </>
+            )}
+          </p>
+        )}
+      </div>
       {!!available.length && (
         <div className="city-prices">
           <span>দর আছে</span>
@@ -242,49 +257,51 @@ export function Markets({
           {agency.agency} · {agency.market} ↗
         </a>
       )}
-      <ul className="price-list">
-        {products.map((item) => {
-          const p = data.find((p) => p.product === item.id);
-          return (
-            <li key={item.id}>
-              <span>
-                {p?.alternative ? p.variety : item.name}{" "}
-                <small>/ {item.unit}</small>
-                {p?.variety && !p.alternative && (
-                  <small className="variety">{p.variety}</small>
-                )}
-                {p?.alternative && (
-                  <small className="variety">{item.name} এর বিকল্প</small>
-                )}
-              </span>
-              {p ? (
-                <div>
-                  <strong>{range(p.min, p.max)}</strong>
-                  {p.provider === "moa" ? (
-                    p.product === "egg" &&
-                    p.original && (
-                      <small className="variety">
-                        {p.originalUnit} · {range(...p.original)}
-                      </small>
-                    )
-                  ) : (
-                    <>
-                      <br />
-                      <a href={p.source} target="_blank" rel="noreferrer">
-                        {p.market} ·{" "}
-                        {p.official ? "কৃষি বিপণন অধিদপ্তর" : "সংবাদসূত্র"} ↗
-                      </a>
-                    </>
+      {!!data.length && (
+        <ul className="price-list">
+          {products.map((item) => {
+            const p = data.find((p) => p.product === item.id);
+            return (
+              <li key={item.id}>
+                <span>
+                  {p?.alternative ? p.variety : item.name}{" "}
+                  <small>/ {item.unit}</small>
+                  {p?.variety && !p.alternative && (
+                    <small className="variety">{p.variety}</small>
                   )}
-                </div>
-              ) : (
-                <small>তথ্য পাওয়া যায়নি</small>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <h3>বাজারসংক্রান্ত সংবাদ · দেশজুড়ে</h3>
+                  {p?.alternative && (
+                    <small className="variety">{item.name} এর বিকল্প</small>
+                  )}
+                </span>
+                {p ? (
+                  <div>
+                    <strong>{range(p.min, p.max)}</strong>
+                    {p.provider === "moa" ? (
+                      p.product === "egg" &&
+                      p.original && (
+                        <small className="variety">
+                          {p.originalUnit} · {range(...p.original)}
+                        </small>
+                      )
+                    ) : (
+                      <>
+                        <br />
+                        <a href={p.source} target="_blank" rel="noreferrer">
+                          {p.market} ·{" "}
+                          {p.official ? "কৃষি বিপণন অধিদপ্তর" : "সংবাদসূত্র"} ↗
+                        </a>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <small>তথ্য পাওয়া যায়নি</small>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <h3>বাজারসংক্রান্ত সংবাদ · {dayTitle(log.day)}</h3>
       {news.length ? (
         news.map((a) => (
           <a
@@ -306,10 +323,12 @@ export function Markets({
 }
 export function Links({
   log,
+  filtered,
   publisher,
   change,
 }: {
   log: Log;
+  filtered: boolean;
   publisher: string;
   change: (value: string) => void;
 }) {
@@ -333,7 +352,7 @@ export function Links({
   return (
     <section className="archive-section" id="links">
       <header>
-        <h2>সকল সংবাদ লিংক</h2>
+        <h2>সব খবর</h2>
         <b>
           {bn(rows.length)} / {bn(all.length)}
         </b>
@@ -342,13 +361,15 @@ export function Links({
         {dayTitle(log.day)} · প্রকাশের দিন অনুযায়ী, বাংলাদেশ সময়। ঘটনার সঙ্গে যুক্ত
         না হলে প্রভাবের মূল্যায়ন প্রাথমিক। পর্যাপ্ত তথ্য না থাকলে অনির্ধারিত।
       </p>
-      <ImpactFilter
-        value={impact}
-        onChange={(v) => {
-          setImpact(v);
-          setLimit(20);
-        }}
-      />
+      {!filtered && (
+        <ImpactFilter
+          value={impact}
+          onChange={(v) => {
+            setImpact(v);
+            setLimit(20);
+          }}
+        />
+      )}
       <div className="refine">
         <Input
           type="search"

@@ -1,9 +1,4 @@
-import {
-  dhakaDay,
-  places,
-  type Log,
-  type NewsEvent,
-} from "./atlas";
+import { dhakaDay, places, type Log, type NewsEvent } from "./atlas";
 import { assessment, impactRubric } from "./impact-score.js";
 export function sampleLog(day: string): Log | null {
   const today = dhakaDay(),
@@ -70,6 +65,14 @@ export function sampleLog(day: string): Log | null {
     .filter((_, i) => offset === 0 || i !== offset % 6)
     .map(([district, title, reason, tier, point], i) => ({
       id: "demo-" + i,
+      topic:
+        district === "sylhet"
+          ? "স্বাস্থ্য"
+          : district === "rangpur" || district === "khulna"
+            ? "পরিবেশ"
+            : district
+              ? "জনজীবন"
+              : "জাতীয়",
       title,
       reason,
       tier,
@@ -79,6 +82,21 @@ export function sampleLog(day: string): Log | null {
       national: district === null,
       sources: [],
     }));
+  events.push({
+    id: "demo-world",
+    topic: "আন্তর্জাতিক",
+    title: "জলবায়ু সম্মেলনে উপকূলীয় শহরের জন্য নতুন তহবিল ঘোষণা",
+    reason:
+      "নমুনায় উপকূলের বাসিন্দাদের জন্য নিরাপদ আশ্রয়কেন্দ্র নির্মাণের অর্থ বরাদ্দ হয়েছে।",
+    countries: ["JP", "KR"],
+    importance: 85,
+    tier: "major_benefit",
+    ...assessment("major_benefit"),
+    district: null,
+    point: null,
+    national: false,
+    sources: [],
+  });
   const cutoff =
     offset === 0 ? new Date().toISOString() : day + "T23:59:59+06:00";
   return {

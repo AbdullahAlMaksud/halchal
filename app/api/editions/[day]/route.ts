@@ -1,6 +1,6 @@
 import { classifyArticles } from "../../../../lib/article-impact.js";
-import { createClient } from "@supabase/supabase-js";
-import { dhakaDay, type Log } from "../../../../lib/atlas";
+import { archiveForDay, publicPrices } from "../../archive";
+import type { Log } from "../../../../lib/atlas";
 import { assessment } from "../../../../lib/impact-score.js";
 
 export const dynamic = "force-dynamic";
@@ -32,41 +32,7 @@ function publicEdition(s: Log): Log {
   return {
     day: s.day,
     version: s.version,
-    prices: s.prices?.map(
-      ({
-        city,
-        day,
-        market,
-        product,
-        unit,
-        min,
-        max,
-        source,
-        official,
-        provider,
-        agency,
-        variety,
-        alternative,
-        original,
-        originalUnit,
-      }) => ({
-        provider,
-        agency,
-        variety,
-        alternative,
-        original,
-        originalUnit,
-        city,
-        day,
-        market,
-        product,
-        unit,
-        min,
-        max,
-        source,
-        official,
-      }),
-    ),
+    prices: publicPrices(s.prices),
     stage: s.stage,
     cutoff: s.cutoff,
     updated: s.updated,
@@ -174,22 +140,8 @@ export async function GET(
   { params }: { params: Promise<{ day: string }> },
 ) {
   const { day } = await params;
-  const time = Date.parse(day);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-    !Number.isFinite(time) ||
-    new Date(time).toISOString().slice(0, 10) !== day ||
-    day > dhakaDay()
-  )
-    return new Response(null, { status: 400 });
-
-  const db = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
+  const db = archiveForDay(day);
+  if (!db) return new Response(null, { status: 400 });
   const { data, error } = await db
     .from("daily_logs")
     .select("snapshot")

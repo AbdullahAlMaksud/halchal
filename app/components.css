@@ -27,7 +27,7 @@
   line-height: 1.6;
 }
 [data-slot="select-item"][data-highlighted] {
-  background: #f1efea;
+  background: var(--soft);
   color: var(--ink);
 }
 [data-slot="checkbox"] svg.lucide {
@@ -48,7 +48,7 @@
 }
 [data-slot="dialog-overlay"] {
   z-index: 1190;
-  background: #1918156b;
+  background: #0000006b;
 }
 [data-slot="dialog-content"] {
   z-index: 1200;
@@ -75,16 +75,6 @@
 .navigation button::after {
   content: none;
 }
-.top {
-  border-bottom: 1px solid var(--ink);
-}
-.toggle-map {
-  border: 1px solid var(--border);
-}
-.tools .login,
-.arrows button {
-  background: transparent;
-}
 .switch,
 .map-actions,
 .mapbar > strong,
@@ -92,7 +82,7 @@
 .market-key,
 .weather-scale,
 .atlas-map .leaflet-control-zoom {
-  border: 1px solid #bfbdb4;
+  border: 1px solid var(--border);
   box-shadow: none;
 }
 .switch,
@@ -131,9 +121,9 @@
   vertical-align: middle;
   gap: 5px;
   margin-right: 5px;
-  font: 550 12px/1.6 var(--ui);
+  font: 550 0.75rem/1.6 var(--ui);
   padding: 1px 6px;
-  color: #33302b;
+  color: var(--muted);
   border: 1px solid var(--border);
 }
 .impact-badge i {
@@ -154,7 +144,7 @@
 }
 .refine label {
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 [data-slot="collapsible-content"][data-state="closed"] {
   display: none;
@@ -188,7 +178,7 @@
   border-bottom: 1px solid var(--border);
 }
 .source-open {
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -211,7 +201,7 @@
   margin-bottom: 10px;
 }
 .chart-head h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .chart-head button[data-slot] {
   padding: 4px;
@@ -225,7 +215,7 @@
 }
 .chart-modes button {
   height: 32px;
-  font-size: 14px;
+  font-size: 0.875rem;
   min-width: 0;
 }
 .chart-modes button + button {
@@ -237,7 +227,7 @@
 }
 .impact-chart p,
 .impact-line figcaption {
-  font-size: 14px;
+  font-size: 0.875rem;
   margin: 6px 0;
   color: var(--muted);
 }
@@ -256,7 +246,7 @@
 .impact-pie-view ul {
   list-style: none;
   padding: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .impact-pie-view li {
   display: grid;
@@ -299,13 +289,13 @@
   padding-bottom: 14px;
 }
 .chart-screen .chart-head h2 {
-  font-size: clamp(20px, 2.5vw, 34px);
+  font-size: clamp(1.25rem, 2.5vw, 2.125rem);
   line-height: 1.5;
 }
 .chart-screen .chart-body {
   width: min(100%, 1200px);
   margin: auto;
-  font-size: clamp(16px, 1.6vw, 24px);
+  font-size: clamp(1rem, 1.6vw, 1.5rem);
 }
 .chart-screen .chart-body :is(p, li, small, button, figcaption) {
   font-size: inherit;
@@ -319,7 +309,7 @@
   gap: 6vw;
 }
 .chart-screen .impact-pie-view ul {
-  font-size: clamp(16px, 1.7vw, 26px);
+  font-size: clamp(1rem, 1.7vw, 1.625rem);
 }
 .chart-screen .impact-pie-view li {
   padding-block: 1.8dvh;
@@ -327,7 +317,7 @@
 }
 .chart-screen .impact-line [data-slot="chart"] {
   height: clamp(210px, 53dvh, 740px);
-  font-size: clamp(12px, 1.5vw, 20px);
+  font-size: clamp(0.75rem, 1.5vw, 1.25rem);
 }
 .chart-screen .graph-track {
   height: clamp(14px, 2.6dvh, 34px);
@@ -366,7 +356,7 @@
     grid-template-columns: 33% minmax(0, 1fr);
   }
   .impact-pie-view ul {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .desk .chips button {
     padding-inline: 6px;

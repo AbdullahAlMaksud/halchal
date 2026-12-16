@@ -50,13 +50,21 @@ export function Calendar({
       disabled={{ after: today }}
       showOutsideDays
       fixedWeeks
-      captionLayout="label"
+      captionLayout="dropdown"
+      startMonth={new Date(1900, 0, 1)}
+      reverseYears
       formatters={{
         formatDay: (d) => bn(d.getDate()),
+        formatYearDropdown: (d) =>
+          d.toLocaleDateString("bn-BD", { year: "numeric" }),
+        formatMonthDropdown: (d) =>
+          d.toLocaleDateString("bn-BD", { month: "long" }),
         formatCaption: (d) =>
           d.toLocaleDateString("bn-BD", { month: "long", year: "numeric" }),
       }}
       labels={{
+        labelMonthDropdown: () => "মাস বাছুন",
+        labelYearDropdown: () => "বছর বাছুন",
         labelPrevious: () => "আগের মাস",
         labelNext: () => "পরের মাস",
         labelDayButton: (d) => dayTitle(format(d, "yyyy-MM-dd")),

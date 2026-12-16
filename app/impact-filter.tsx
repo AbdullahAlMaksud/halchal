@@ -1,6 +1,12 @@
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { Badge } from "./ui/badge";
-import { colors, label, type Impact } from "../lib/atlas";
+import { label, type Impact } from "../lib/atlas";
+const colors = {
+  positive: "var(--ink)",
+  negative: "var(--rose)",
+  mixed: "var(--muted)",
+  unknown: "#aaa",
+};
 const impacts = Object.keys(label) as Impact[];
 export function ImpactFilter({
   value,

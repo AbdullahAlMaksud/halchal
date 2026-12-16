@@ -4,35 +4,46 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* Keep numbers in mixed-font headlines consistent with the dashboard. */
 @font-face {
-  font-family: "Inter Atlas";
-  src: url("/font/Inter-Variable.woff2") format("woff2");
-  font-weight: 300 900;
+  font-family: "Noto Serif Digits";
+  src: url("/font/NotoSerifBengali.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0030-0039, U+09E6-09EF, U+09F3, U+0025, U+002C, U+002E, U+003A;
+}
+@font-face {
+  font-family: "Purno";
+  src:
+    local("Purno Regular"),
+    url("/font/Purno%20Regular.ttf") format("truetype");
+  font-weight: 400;
   font-display: swap;
 }
-
+@font-face {
+  font-family: "Purno";
+  src:
+    local("Purno Bold"),
+    url("/font/Purno%20Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
-  --paper: #fcfbf8;
-  --ink: #1a1917;
-  --muted: #62605c;
-  --soft: #f4f3f0;
-  --border: #d4d1c9;
-  --accent: #292824;
-  --rose: #b5231d;
   --side: clamp(414px, 38.5vw, 620px);
   --pad: clamp(18px, 2vw, 36px);
-  --ui:
-    "Noto Serif Bengali", "Noto Sans Bengali Variable", "Inter Atlas",
-    sans-serif;
-  --serif: "Noto Serif Bengali", serif;
+  --noto: "Noto Serif Bengali", serif;
+  --purno: "Purno", var(--noto);
+  --ui: var(--noto);
+  --display: "Noto Serif Digits", var(--purno);
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  font: 15px/1.6 var(--ui);
-  background: #f5f7f6;
+  font: 0.9375rem/1.6 var(--ui);
+  background: var(--soft);
   color: var(--ink);
 }
 h1,
@@ -51,13 +62,13 @@ h3 {
 }
 h1,
 h2 {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 small {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 a {
@@ -91,7 +102,7 @@ button:focus-visible,
 input:focus-visible,
 a:focus-visible,
 .feed:focus-visible {
-  outline: 3px solid #137b9d;
+  outline: 3px solid var(--rose);
   outline-offset: 2px;
 }
 svg.lucide {
@@ -109,12 +120,9 @@ svg.lucide {
   height: 100dvh;
   overflow: hidden;
 }
-.top,
-.tools,
 .navigation,
 .edition-status,
 .date-tools,
-.arrows,
 .headline-row,
 .switch,
 .map-actions,
@@ -131,21 +139,11 @@ svg.lucide {
   display: flex;
   align-items: center;
 }
-.top {
-  height: 70px;
-  border-bottom: 1px solid var(--border);
-  padding: 0 var(--pad);
-  gap: 2vw;
-  justify-content: space-between;
-  z-index: 3;
-  position: relative;
-  background: var(--paper);
-}
 .brand {
   padding: 0;
   gap: 9px;
-  font: 800 29px/1.25 var(--serif);
-  color: #171d1c;
+  font: 800 1.8125rem/1.25 var(--display);
+  color: var(--ink);
 }
 .brand img {
   width: 52px;
@@ -163,7 +161,7 @@ svg.lucide {
   height: auto;
   position: relative;
   align-self: stretch;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 550;
   border-radius: 0;
   color: var(--muted);
@@ -183,23 +181,6 @@ svg.lucide {
   background: var(--rose);
   border-radius: 0;
 }
-.tools {
-  gap: 12px;
-}
-.toggle-map {
-  background: var(--paper);
-  color: var(--ink);
-  border-color: var(--border);
-  font-size: 14px;
-}
-.tools .login {
-  padding: 6px;
-  color: #465853;
-}
-.login svg.lucide {
-  width: 25px;
-  height: 25px;
-}
 .workspace {
   min-height: 0;
   display: grid;
@@ -218,7 +199,7 @@ svg.lucide {
   border-inline: 1px solid var(--border);
 }
 .desk:not(.with-map) .reading {
-  width: min(100%, 1120px);
+  width: 100%;
   margin-inline: auto;
 }
 .reading-top {
@@ -247,45 +228,14 @@ svg.lucide {
 .pick-date {
   padding: 5px 0;
   gap: 9px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 700;
-}
-.pick-date svg:first-child {
-  color: var(--rose);
-  width: 21px;
-  height: 21px;
-}
-.pick-date svg:last-child {
-  width: 15px;
-  color: var(--muted);
-}
-.arrows {
-  border: 1px solid var(--border);
-  border-radius: 0;
-}
-.arrows button {
-  padding: 5px 7px;
-  font-size: 14px;
-  min-height: 34px;
-  border: 0;
-}
-.arrows .today {
-  border-inline: 1px solid var(--border);
-  padding-inline: 11px;
-  border-radius: 0;
-}
-.today:disabled {
-  color: var(--accent);
-  opacity: 1;
-  background: var(--soft);
 }
 .feed {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: #bfcdc8 transparent;
   padding: 22px calc(var(--pad) - 8px) 28px var(--pad);
   overflow-wrap: anywhere;
   scroll-padding-block: 16px;
@@ -296,12 +246,12 @@ svg.lucide {
 .edition-status {
   border-top: 1px solid var(--border);
   padding: 10px var(--pad);
-  font-size: 13px;
-  color: #58554f;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 .edition-status button {
   padding: 2px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 450;
 }
 .edition-status svg.lucide {
@@ -322,17 +272,17 @@ svg.lucide {
   flex-shrink: 0;
 }
 .stage i {
-  background: #168265;
+  background: var(--rose);
   width: 7px;
   height: 7px;
-  box-shadow: 0 0 0 3px #e2f5ed;
+  box-shadow: 0 0 0 3px var(--soft);
 }
 .picker {
   padding: 0;
   border-radius: 0;
   border: 0;
   max-height: 92dvh;
-  box-shadow: 0 18px 60px #00191436;
+  box-shadow: 0 18px 60px #00000036;
   color: var(--ink);
 }
 
@@ -357,19 +307,19 @@ svg.lucide {
   color: white;
 }
 .rdp-month_caption {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .map-card {
   position: relative;
   min-height: 0;
   isolation: isolate;
   overflow: hidden;
-  background: #dcecea;
+  background: #eee;
 }
 .map-card .atlas-map {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 60% 45%, #eaf5f3, #d4e8e8);
+  background: radial-gradient(ellipse at 60% 45%, #fafafa, #ededed);
   z-index: 0;
   font-family: var(--ui);
 }
@@ -398,10 +348,10 @@ svg.lucide {
 .atlas-map .leaflet-control-zoom {
   box-shadow: none;
   background: #fff;
-  border: 1px solid #132d2615;
+  border: 1px solid #00000015;
   border-radius: 0;
   padding: 5px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .mapbar > strong,
 .market-key {
@@ -436,7 +386,7 @@ svg.lucide {
 .atlas-map .leaflet-control-zoom {
   overflow: hidden;
   box-shadow: none;
-  border: 1px solid #18383021;
+  border: 1px solid #00000021;
   padding: 2px;
   margin: 0 22px 95px 0;
 }
@@ -465,7 +415,7 @@ svg.lucide {
 .legend-item {
   gap: 7px;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 550;
 }
 .legend i {
@@ -473,17 +423,17 @@ svg.lucide {
   height: 11px;
 }
 .credit {
-  font: 11px/1.3 "Inter Atlas";
+  font: 0.6875rem/1.3 var(--ui);
   justify-self: end;
 }
 .credit a {
-  color: #506061;
+  color: var(--muted);
   text-shadow: 0 0 3px white;
   text-decoration: none;
 }
 .country-name {
-  color: #858d82;
-  font: 500 14px var(--ui);
+  color: var(--muted);
+  font: 500 0.875rem var(--ui);
   white-space: nowrap;
   text-align: center;
   letter-spacing: 2px;
@@ -492,8 +442,8 @@ svg.lucide {
   white-space: nowrap;
   display: grid;
   place-content: center;
-  font: 650 13px var(--ui);
-  color: #28423a;
+  font: 650 0.8125rem var(--ui);
+  color: var(--ink);
   overflow: visible;
 }
 .city-label span {
@@ -510,39 +460,38 @@ svg.lucide {
   content: "";
   width: 5px;
   height: 5px;
-  background: #3b5952;
+  background: var(--ink);
   box-shadow: 0 0 0 1.5px white;
   border-radius: 50%;
 }
 .city-label:hover span {
-  color: #0a453b;
+  color: var(--ink);
   text-decoration: underline;
 }
 .dot-label span {
   background: #fff;
-  color: #172d26;
+  color: var(--ink);
   border-radius: 0;
-  box-shadow: 0 2px 6px #182f3450;
+  box-shadow: 0 2px 6px #00000050;
   padding: 4px 8px;
 }
 .dot-label.current span {
-  background: #134f42;
+  background: var(--ink);
   color: white;
   text-shadow: none;
 }
 .dot-label.current span:before {
-  background: #ec5269;
+  background: var(--rose);
 }
 .leaflet-tooltip {
-  font: 550 14px/1.55 var(--ui);
+  font: 550 0.875rem/1.55 var(--ui);
   max-width: 260px;
   white-space: normal;
-  box-shadow: 0 4px 13px #17302920;
+  box-shadow: 0 4px 13px #00000020;
   border: 0;
   border-radius: 0;
   padding: 8px 12px;
 }
-.map-focus .top,
 .map-focus .reading {
   display: none;
 }
@@ -570,7 +519,7 @@ svg.lucide {
 .weather-scale {
   width: min(92%, 320px);
   padding: 6px 18px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .weather-ramp {
   height: 7px;
@@ -585,18 +534,11 @@ svg.lucide {
   }
 }
 @media (max-width: 1120px) {
-  .top {
-    gap: 10px;
-    padding-inline: 15px;
-  }
   .navigation {
     gap: 8px;
   }
   .navigation button {
-    font-size: 14px;
-    gap: 5px;
-  }
-  .tools {
+    font-size: 0.875rem;
     gap: 5px;
   }
   .mapbar,
@@ -609,13 +551,10 @@ svg.lucide {
     padding: 9px 10px;
   }
   .legend-item {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 @media (max-height: 630px) and (min-width: 901px) {
-  .top {
-    height: 58px;
-  }
   .brand img {
     height: 43px;
     width: 43px;
@@ -633,7 +572,7 @@ svg.lucide {
     top: 9px;
   }
   .city-label {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }
 @media (max-width: 900px) {
@@ -643,14 +582,8 @@ svg.lucide {
     min-height: 100dvh;
     overflow: visible;
   }
-  .top {
-    height: auto;
-    flex-wrap: wrap;
-    padding: 6px 14px 0;
-    gap: 0;
-  }
   .brand {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .brand img {
     width: 44px;
@@ -666,13 +599,9 @@ svg.lucide {
     flex: 1;
     flex-direction: column;
     gap: 3px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding: 8px 0;
     min-height: 54px;
-  }
-  .toggle-map {
-    padding: 5px 7px;
-    font-size: 13px;
   }
   .workspace,
   .with-map .workspace {
@@ -697,7 +626,7 @@ svg.lucide {
     max-width: none;
   }
   .pick-date {
-    font-size: 17px;
+    font-size: 1.0625rem;
     gap: 5px;
   }
   .feed {
@@ -720,7 +649,7 @@ svg.lucide {
   }
   .switch button {
     padding: 6px 8px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .map-foot {
     gap: 4px;
@@ -731,7 +660,7 @@ svg.lucide {
     gap: 4px 9px;
   }
   .legend-item {
-    font-size: 11px;
+    font-size: 0.6875rem;
     gap: 4px;
   }
   .legend i {
@@ -742,10 +671,10 @@ svg.lucide {
     margin: 0 12px 76px 0;
   }
   .city-label {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .country-name {
-    font-size: 11px;
+    font-size: 0.6875rem;
     letter-spacing: 0;
   }
   .dot-label span {
@@ -759,23 +688,14 @@ svg.lucide {
 }
 @media (max-width: 380px) {
   .navigation button {
-    font-size: 11px;
-  }
-  .top {
-    padding-inline: 9px;
+    font-size: 0.6875rem;
   }
   .brand {
     gap: 4px;
-    font-size: 21px;
-  }
-  .arrows button {
-    padding: 3px;
-  }
-  .arrows .today {
-    padding-inline: 5px;
+    font-size: 1.3125rem;
   }
   .pick-date {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .switch svg.lucide {
     display: none;

@@ -21,6 +21,7 @@ if (publicUrl || publicKey) {
     );
 }
 export default withWorkflow({
+  devIndicators: false,
   turbopack: { root },
   outputFileTracingRoot: root,
 });

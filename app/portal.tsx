@@ -1,7 +1,6 @@
 "use client";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { Choice } from "./ui/choice";
-import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -9,23 +8,30 @@ import {
 } from "./ui/collapsible";
 import { ImpactFilter } from "./impact-filter";
 import Launch from "./launch";
+import { useMarketPrices } from "./use-market-prices";
 import { Button } from "./ui/button";
 
 import AddLink from "./add-link";
 import { RecentReports, Story, Markets, Links } from "./archive";
 import { idsOf, ranked, regionOf } from "../lib/edition.js";
 import areas from "../scripts/district-index.json";
-type Scope = "bd" | "world" | "all";
+import FrontPage from "./front-page";
+import {
+  QuickFilter,
+  ReaderSettings,
+  usePreference,
+  readPreferences,
+} from "./reader-controls";
+import { articleTopic, filterEdition, type Scope } from "../lib/newsroom";
 import dynamic from "next/dynamic";
-import { Calendar } from "./ui/calendar";
+import { DatePicker } from "./date-picker";
+import { resetReadingPosition, useSmoothScroll } from "./smooth-scroll";
+import Profile from "./profile";
 import RunPanel from "./run-panel";
 import {
   ArrowUpRight,
   CalendarDays,
-  ChevronDown,
-  ChevronLeft,
   ChevronRight,
-  CircleUserRound,
   Clock3,
   CloudSun,
   ChartNoAxesCombined,
@@ -33,14 +39,16 @@ import {
   Info,
   LibraryBig,
   LocateFixed,
-  LogOut,
   Map as MapIcon,
   MapPin,
   MapPinned,
   Maximize2,
   Minimize2,
-  Newspaper,
-  PanelRightClose,
+  ArrowLeft,
+  LayoutGrid,
+  Search,
+  Earth,
+  Layers3,
   Share2,
   ShoppingBasket,
   Store,
@@ -50,7 +58,7 @@ import DayGraph from "./day-graph";
 const ImpactChart = dynamic(() => import("./impact-chart"), { ssr: false });
 import { weatherStops } from "../lib/weather-heat";
 import SourcePanel from "./source-panel";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   bn,
@@ -83,19 +91,22 @@ type Selection = {
 } | null;
 const impacts = Object.keys(label) as Impact[];
 const sections = [
-  ["news", "দিনের খবর", Newspaper],
-  ["report", "বিশ্লেষণ", ChartNoAxesCombined],
+  ["news", "এক নজরে", ChartNoAxesCombined],
   ["weather", "আবহাওয়া", CloudSun],
   ["markets", "বাজারদর", ShoppingBasket],
   ["links", "সব খবর", LibraryBig],
 ] as const;
 const initialSection = (): Section => {
   const hash = location.hash.slice(1);
-  return hash === "daily-report" || hash === "sources"
+  return ["daily-report", "sources", "report"].includes(hash)
     ? "report"
     : (sections.find(([key]) => key === hash)?.[0] ?? "news");
 };
 export default function Portal() {
+  useSmoothScroll();
+  const preference = usePreference();
+  const { tone } = preference;
+  const [topic, setTopic] = useState("");
   const [day, setDay] = useState(""),
     [mapOpen, setMapOpen] = useState(false),
     [scope, setScope] = useState<Scope>("all"),
@@ -105,7 +116,7 @@ export default function Portal() {
     [worldGeo, setWorldGeo] = useState<Boundaries | null>(null),
     [metric, setMetric] = useState<Metric>("max"),
     [geo, setGeo] = useState<Boundaries | null>(null),
-    [log, setLog] = useState<Log | null>(null),
+    [rawLog, setLog] = useState<Log | null>(null),
     [session, setSession] = useState<Session | null>(null),
     [demo, setDemo] = useState(false),
     [access, setAccess] = useState<{
@@ -121,19 +132,28 @@ export default function Portal() {
     [exporting, setExporting] = useState(false),
     [shareMsg, setShareMsg] = useState(""),
     [prepared, setPrepared] = useState<File | null>(null);
+  const log = useMemo(
+    () => rawLog && filterEdition(rawLog, scope, tone),
+    [rawLog, scope, tone],
+  );
+  const topics = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...(log?.events.map((e) => e.topic || "অন্যান্য") ?? []),
+          ...(log?.articleLinks?.map(articleTopic) ?? []),
+        ]),
+      ),
+    [log],
+  );
   const reloadDay = useCallback(() => setRefresh((x) => x + 1), []);
   const [section, setSection] = useState<Section>("news");
   const [chosenCity, setCity] = useState("");
-  const hasScroll = log?.prices?.some(
-    (p) => p.day === day && p.city === "portal",
+  const market = useMarketPrices(
+    log,
+    section === "markets" && !demo,
+    chosenCity,
   );
-  const city =
-    chosenCity && chosenCity !== "portal"
-      ? chosenCity
-      : hasScroll
-        ? "portal"
-        : (log?.prices?.find((p) => p.day === day && p.city !== "portal")
-            ?.city ?? "dhaka");
   const [station, setStation] = useState("");
   const [maximized, setMaximized] = useState(false);
   const [highlight, setHighlight] = useState<string[]>([]);
@@ -141,15 +161,36 @@ export default function Portal() {
   const mode: Mode = section === "weather" ? "weather" : "news";
   const localOnly = section === "weather" || section === "markets";
   const world = !localOnly && scope === "world";
-  const activeGeo = world ? worldGeo : geo;
+  const worldMap = !localOnly && scope !== "bd";
+  const activeGeo = worldMap ? worldGeo : geo;
   const pane = useRef<HTMLDivElement>(null);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [firstLoad, setFirstLoad] = useState(false);
   const focusMap = useRef<HTMLButtonElement>(null);
   const mapCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const restore = () => {
+      const params = new URLSearchParams(location.search);
+      const region = params.get("scope");
+      let saved;
+      try {
+        saved = readPreferences();
+      } catch {
+        /* Settings remain session-only. */
+      }
+      setScope(
+        region === "world" || region === "bd" || region === "all"
+          ? region
+          : (saved?.region ?? "all"),
+      );
+      const view = params.get("view");
+      setMapOpen(
+        view ? view === "map" : !params.has("event") && saved?.view === "map",
+      );
       setSection(initialSection());
+      setImpact("all");
+      setTopic("");
       setChoice(null);
       setPublisher("");
       setMaximized(false);
@@ -158,6 +199,27 @@ export default function Portal() {
     window.addEventListener("hashchange", restore);
     return () => window.removeEventListener("hashchange", restore);
   }, []);
+  useEffect(() => {
+    if (!day) return;
+    const path = new URL(location.href);
+    if (mapOpen) path.searchParams.set("view", "map");
+    else if (preference.values.view === "map")
+      path.searchParams.set("view", "normal");
+    else path.searchParams.delete("view");
+    if (scope !== "all") path.searchParams.set("scope", scope);
+    else if (preference.values.region !== "all")
+      path.searchParams.set("scope", "all");
+    else path.searchParams.delete("scope");
+    if (!focusId) path.searchParams.delete("event");
+    if (location.href !== path.href) history.replaceState(null, "", path);
+  }, [
+    day,
+    scope,
+    mapOpen,
+    focusId,
+    preference.values.view,
+    preference.values.region,
+  ]);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (
@@ -179,9 +241,9 @@ export default function Portal() {
     return () => window.removeEventListener("keydown", escape);
   }, [maximized]);
   useEffect(() => {
-    pane.current?.scrollTo(0, 0);
+    resetReadingPosition(pane.current);
     setHighlight([]);
-  }, [day, section, scope, choice, impact, station]);
+  }, [day, section, scope, choice, impact, topic, tone, mapOpen, station]);
   useEffect(() => {
     if (!shareMsg) return;
     const timer = setTimeout(() => setShareMsg(""), 4500);
@@ -201,14 +263,20 @@ export default function Portal() {
     setStation("");
     setFocusId("");
     setImpact("all");
+    setTopic("");
     setHighlight([]);
-    pane.current?.scrollTo(0, 0);
+    resetReadingPosition(pane.current);
   }
   function choose(
     type: "district" | "event" | "weather" | "markets",
     id: string,
   ) {
     setMaximized(false);
+    if (type === "district" && id === "BD" && scope === "all") {
+      region("bd");
+      if (section !== "news") navigate("news");
+      return;
+    }
     if (type === "weather") setStation(id);
     else if (type === "markets") setCity(id);
     else {
@@ -227,22 +295,21 @@ export default function Portal() {
     setChoice(null);
     setImpact("all");
     setFocusId("");
-    if (section === "links") navigate("news");
+    setTopic("");
+    setPublisher("");
   }
   function toggleMap() {
+    setFocusId("");
     setMaximized(false);
     setMapOpen(!mapOpen);
-    setScope(mapOpen ? "all" : "bd");
+
     setChoice(null);
     setStation("");
     setHighlight([]);
   }
   useEffect(() => {
     const target = new URL(location.href).searchParams.get("event");
-    const desktop = !target && matchMedia("(min-width: 901px)").matches;
     setFocusId(target || "");
-    setMapOpen(desktop);
-    setScope(desktop ? "bd" : "all");
     const requested =
       new URL(location.href).searchParams.get("day") ||
       sessionStorage.getItem("return-day");
@@ -266,6 +333,11 @@ export default function Portal() {
       return;
     }
     const { data } = client.auth.onAuthStateChange((_event, s) => {
+      if (s && sessionStorage.getItem("halchal:open-profile")) {
+        sessionStorage.removeItem("halchal:open-profile");
+        setProfileOpen(true);
+      }
+      if (!s) setProfileOpen(false);
       setSession(s);
       setReady(true);
     });
@@ -294,24 +366,24 @@ export default function Portal() {
     };
   }, [accountId, refresh]);
   useEffect(() => {
-    if (!mapOpen || (world ? worldGeo : geo)) return;
+    if (!mapOpen || (worldMap ? worldGeo : geo)) return;
     setMapError("");
     const controller = new AbortController();
-    fetch(world ? "/world.geojson" : "/districts.geojson", {
+    fetch(worldMap ? "/world.geojson" : "/districts.geojson", {
       signal: controller.signal,
     })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
       })
-      .then(world ? setWorldGeo : setGeo)
+      .then(worldMap ? setWorldGeo : setGeo)
       .catch(
         () =>
           !controller.signal.aborted &&
           setMapError("মানচিত্র লোড হয়নি। পৃষ্ঠা পুনরায় খুলুন।"),
       );
     return () => controller.abort();
-  }, [mapOpen, world, geo, worldGeo]);
+  }, [mapOpen, worldMap, geo, worldGeo]);
   useEffect(() => {
     if (log && focusId)
       document
@@ -366,15 +438,19 @@ export default function Portal() {
   useEffect(() => {
     setPrepared(null);
     setShareMsg("");
-  }, [mode, metric, log]);
+  }, [mode, metric, log, impact, topic]);
   const login = async () => {
+    setLoginError("");
+    sessionStorage.setItem("halchal:open-profile", "1");
     if (day) sessionStorage.setItem("return-day", day);
     const result = await client?.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
     });
-    if (result?.error)
+    if (result?.error) {
+      sessionStorage.removeItem("halchal:open-profile");
       setLoginError("Google সাইন-ইন শুরু করা যায়নি। আবার চেষ্টা করুন।");
+    }
   };
   async function share() {
     if (!log || !geo) return;
@@ -384,7 +460,7 @@ export default function Portal() {
         prepared ??
         (await exportImage(
           geo,
-          { ...log, events: log.events.filter((e) => regionOf(e) === "bd") },
+          { ...log, events: events.filter((e) => regionOf(e) === "bd") },
           mode,
           metric,
           demo,
@@ -415,10 +491,10 @@ export default function Portal() {
   }
   const changeDay = (value: string) => {
     setDay(value);
+    setTopic("");
     setChoice(null);
     setPublisher("");
     setFocusId("");
-    setCalendarOpen(false);
     const path = new URL(location.href);
     path.hash = section;
     path.searchParams.set("day", value);
@@ -429,16 +505,26 @@ export default function Portal() {
     changeDay(
       new Date(Date.parse(day) + 86400000 * n).toISOString().slice(0, 10),
     );
-  const visible = (log?.events ?? []).filter(
-    (e) => scope === "all" || regionOf(e) === scope,
-  );
+  const visible = log?.events ?? [];
   const events: NewsEvent[] = ranked(
-    visible.filter((e) => impact === "all" || impact === e.impact),
+    visible.filter(
+      (e) =>
+        (impact === "all" || impact === e.impact) &&
+        (!topic || (e.topic || "অন্যান্য") === topic),
+    ),
   );
+  const mapEvents = worldMap
+    ? events.map((e) =>
+        regionOf(e) === "bd" ? { ...e, countries: ["BD"] } : e,
+      )
+    : events;
   const selected = events.filter((e) => {
     if (!choice) return true;
     if (choice.type === "event") return e.id === choice.id;
-    if (choice.type === "district") return idsOf(e).includes(choice.id);
+    if (choice.type === "district")
+      return choice.id === "BD"
+        ? regionOf(e) === "bd"
+        : idsOf(e).includes(choice.id);
     if (choice.type === "national") return world ? e.global : e.national;
     return areas.some(
       (a) => idsOf(e).includes(a.id) && a.division.toLowerCase() === choice.id,
@@ -446,7 +532,11 @@ export default function Portal() {
   });
   const total = log?.articleLinks?.length ?? 0;
   const areaList = (
-    world ? (worldGeo?.features.map((f) => f.properties) ?? []) : areas
+    worldMap
+      ? (worldGeo?.features
+          .map((f) => f.properties)
+          .filter((p) => scope !== "world" || p.id !== "BD") ?? [])
+      : areas
   )
     .slice()
     .sort((a, b) => a.bn.localeCompare(b.bn, "bn"));
@@ -477,61 +567,14 @@ export default function Portal() {
     else if (id === "national") setChoice({ type: "national", id });
     else choose("district", id);
   };
-  const mapSwitch = (
-    <div className="switch" aria-label="সংবাদের এলাকা">
-      {!mapOpen && (
-        <Button aria-pressed={scope === "all"} onClick={() => region("all")}>
-          সব অঞ্চল
-        </Button>
-      )}
-      <Button aria-pressed={scope === "bd"} onClick={() => region("bd")}>
-        <MapPinned />
-        বাংলাদেশ
-      </Button>
-      <Button aria-pressed={world} onClick={() => region("world")}>
-        <Globe2 />
-        বিশ্ব
-      </Button>
-    </div>
-  );
-  const dateBar = (
-    <div className="date-tools">
-      <Button
-        className="pick-date"
-        onClick={() => setCalendarOpen(true)}
-        aria-label={"তারিখ নির্বাচন, " + (day ? dayTitle(day) : "")}
-      >
-        <CalendarDays />
-        <span>{day && dayTitle(day)}</span>
-        <ChevronDown />
-      </Button>
-      <div className="arrows">
-        <Button
-          title="আগের দিন"
-          aria-label="আগের দিন"
-          disabled={!day}
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button
-          className="today"
-          disabled={day === dhakaDay()}
-          onClick={() => changeDay(dhakaDay())}
-        >
-          আজ
-        </Button>
-        <Button
-          title="পরের দিন"
-          aria-label="পরের দিন"
-          disabled={!day || day >= dhakaDay()}
-          onClick={() => move(1)}
-        >
-          <ChevronRight />
-        </Button>
-      </div>
-    </div>
-  );
+  function applyFilter(category: string, value: Impact | "all") {
+    if (section !== "news") navigate("news");
+    setTopic(category);
+    setImpact(value);
+    setChoice(null);
+    setFocusId("");
+    if (matchMedia("(max-width:900px)").matches) window.scrollTo(0, 0);
+  }
   const news = log && (
     <>
       <div className="headline-row">
@@ -575,8 +618,11 @@ export default function Portal() {
           দিনের সব খবর <b>{bn(total)}</b>
           <ArrowUpRight />
         </Button>
+        <Button onClick={() => navigate("report")}>
+          প্রভাব ও সূত্র <ArrowUpRight />
+        </Button>
       </div>
-      <ImpactFilter value={impact} onChange={setImpact} />
+      {tone === "all" && <ImpactFilter value={impact} onChange={setImpact} />}
       {log.analysis === "collected" && (
         <p className="notice">সংবাদ সংগ্রহ হয়েছে। ঘটনা যাচাই চলছে।</p>
       )}
@@ -594,10 +640,13 @@ export default function Portal() {
                 ? "এখানে যাচাইকৃত ঘটনা নেই।"
                 : "এই দিনের জন্য এখনও কোনো ঘটনা নিশ্চিত হয়নি।"}
           </span>
-          {choice || impact !== "all" ? (
+          {choice || impact !== "all" || topic || tone !== "all" ? (
             <Button
               onClick={() => {
                 setImpact("all");
+                setTopic("");
+                if (!choice && impact === "all" && !topic)
+                  preference.update("all");
                 setChoice(null);
               }}
             >
@@ -608,8 +657,18 @@ export default function Portal() {
           )}
         </div>
       )}
-      {!choice && !visible.length && impact === "all" && (
-        <RecentReports log={log} scope={scope} />
+      {!choice && !selected.length && (
+        <RecentReports
+          log={{
+            ...log,
+            articleLinks: log.articleLinks?.filter(
+              (a) =>
+                (impact === "all" || (a.impact ?? "unknown") === impact) &&
+                (!topic || articleTopic(a) === topic),
+            ),
+          }}
+          scope={scope}
+        />
       )}
       <div className="stories">
         {selected.map((e) => (
@@ -673,98 +732,174 @@ export default function Portal() {
     );
   return (
     <Tabs
-      value={section}
+      value={section === "report" ? "news" : section}
       onValueChange={(s) => navigate(s as Section)}
       className={
-        "desk" + (mapOpen ? " with-map" : "") + (maximized ? " map-focus" : "")
+        "desk" +
+        (section === "news" && !mapOpen ? " home" : "") +
+        (mapOpen ? " with-map" : "") +
+        (maximized ? " map-focus" : "")
       }
     >
       <Launch loaded={firstLoad && (!mapOpen || !!activeGeo || !!mapError)} />
-      <header className="top">
+      <header className="masthead">
+        <div className="masthead-left date-tools">
+          <DatePicker key={day} day={day} onSelect={changeDay} onMove={move} />
+        </div>
         <Button
           className="brand"
           onClick={() => navigate("news")}
-          aria-label="হালচাল, দিনের খবর"
+          aria-label="হালচাল, এক নজরে"
         >
-          <img src="/halchal.svg" width="54" height="54" alt="" />
+          <Globe2 className="brand-mark" fill="none" />
           <span>হালচাল</span>
         </Button>
+        <div className="masthead-right">
+          <div className="nav-actions">
+            <Profile
+              session={session}
+              ready={ready}
+              demo={demo}
+              canLogin={!!client}
+              access={access?.id === accountId ? access?.status : undefined}
+              activeFilter={tone !== "all"}
+              open={profileOpen}
+              onOpenChange={setProfileOpen}
+              login={login}
+              logout={async () => {
+                const result = await client?.auth.signOut();
+                setProfileOpen(false);
+                setLoginError(
+                  result?.error ? "সাইন আউট করা যায়নি। আবার চেষ্টা করুন।" : "",
+                );
+              }}
+              settings={() => setSettingsOpen(true)}
+            >
+              {permitted && <h2>প্রকাশনার কাজ · {day && dayTitle(day)}</h2>}
+              {permitted && session && (
+                <AddLink
+                  token={session.access_token}
+                  day={day}
+                  saved={(date) => {
+                    changeDay(date);
+                    reloadDay();
+                  }}
+                />
+              )}
+
+              {session && permitted && (
+                <Collapsible className="operator">
+                  <CollapsibleTrigger>অপারেটরের কাজ</CollapsibleTrigger>
+                  <CollapsibleContent forceMount>
+                    <RunPanel
+                      key={day}
+                      day={day}
+                      token={session.access_token}
+                      done={reloadDay}
+                    />
+                  </CollapsibleContent>
+                </Collapsible>
+              )}
+            </Profile>
+            <QuickFilter
+              topics={topics}
+              topic={topic}
+              impact={impact}
+              tone={tone}
+              apply={applyFilter}
+            />
+            <Button
+              className="nav-search"
+              title="খবর খুঁজুন"
+              aria-label="খবর খুঁজুন"
+              onClick={() => {
+                navigate("links");
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLInputElement>(
+                      "#links input[type=search]",
+                    )
+                    ?.focus(),
+                );
+              }}
+            >
+              <Search />
+            </Button>
+          </div>
+          <div className="edition-area">
+            <Choice
+              label="সংস্করণ"
+              value={scope}
+              onChange={(value) => region(value as Scope)}
+              icon={
+                scope === "bd" ? (
+                  <MapPinned />
+                ) : scope === "world" ? (
+                  <Earth />
+                ) : (
+                  <Layers3 />
+                )
+              }
+              options={[
+                ["all", "সব অঞ্চল"],
+                ["bd", "বাংলাদেশ"],
+                ["world", "আন্তর্জাতিক"],
+              ]}
+            />
+            <Button
+              className="view-toggle"
+              role="switch"
+              aria-checked={mapOpen}
+              aria-label="ম্যাপ ভিউ"
+              title={mapOpen ? "সাধারণ ভিউতে দেখুন" : "ম্যাপ ভিউতে দেখুন"}
+              onClick={toggleMap}
+            >
+              <LayoutGrid />
+              <MapIcon />
+            </Button>
+          </div>
+        </div>
         <TabsList
           className="navigation"
           variant="line"
           aria-label="দিনের বিভাগ"
         >
           {sections.map(([id, text, Icon]) => (
-            <TabsTrigger value={id} key={id}>
+            <TabsTrigger
+              value={id}
+              key={id}
+              onClick={
+                id === "news" && section === "report"
+                  ? () => navigate("news")
+                  : undefined
+              }
+            >
               <Icon />
               {text}
             </TabsTrigger>
           ))}
         </TabsList>
-        <div className="tools">
-          <Button
-            className="toggle-map"
-            aria-expanded={mapOpen}
-            onClick={toggleMap}
-          >
-            {mapOpen ? <PanelRightClose /> : <MapIcon />}
-            {mapOpen ? "ম্যাপ বন্ধ করুন" : "ম্যাপ দেখুন"}
-          </Button>
-          {demo ? (
-            <small>ডেমো</small>
-          ) : session ? (
-            <Button
-              className="login"
-              aria-label="সাইন আউট"
-              title="সাইন আউট"
-              onClick={() => client?.auth.signOut()}
-            >
-              <LogOut />
-            </Button>
-          ) : client && ready ? (
-            <Button
-              className="login"
-              title="সাইন ইন"
-              aria-label="সাইন ইন"
-              onClick={login}
-            >
-              <CircleUserRound />
-            </Button>
-          ) : null}
-        </div>
       </header>
-      <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="picker"
-          showCloseButton={false}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            document.querySelector<HTMLButtonElement>(".pick-date")?.focus();
-          }}
-        >
-          <div className="calendar-block">
-            <header>
-              <DialogTitle>তারিখ বাছুন</DialogTitle>
-              <Button
-                aria-label="ক্যালেন্ডার বন্ধ করুন"
-                onClick={() => setCalendarOpen(false)}
-              >
-                <X />
-              </Button>
-            </header>
-            {day && <Calendar key={day} day={day} onSelect={changeDay} />}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ReaderSettings
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        {...preference}
+        onView={(v) => {
+          if (v !== mapOpen) toggleMap();
+        }}
+        onRegion={region}
+        onTone={() => {
+          setChoice(null);
+          setImpact("all");
+          setTopic("");
+          setPublisher("");
+        }}
+      />
+
       <main className="workspace">
         <section className="reading" aria-label="দিনের তথ্য">
-          <div className="reading-top">
-            {dateBar}
-            {!mapOpen && !localOnly && section !== "links" && mapSwitch}
-          </div>
           <TabsContent
-            value={section}
+            value={section === "report" ? "news" : section}
             className="feed"
             ref={pane}
             tabIndex={0}
@@ -772,22 +907,7 @@ export default function Portal() {
             aria-label="নির্বাচিত বিভাগের তথ্য"
           >
             {loginError && <p role="alert">{loginError}</p>}
-            {session &&
-              access?.id === session.user.id &&
-              access.status === "denied" && (
-                <p>এই অ্যাকাউন্টে প্রকাশের অনুমতি নেই।</p>
-              )}
             {demo && <p>স্থানীয় ডেমো · কাল্পনিক তথ্য</p>}
-            {section === "links" && permitted && session && (
-              <AddLink
-                token={session.access_token}
-                day={day}
-                saved={(date) => {
-                  changeDay(date);
-                  reloadDay();
-                }}
-              />
-            )}
             {!log && (
               <div className="empty" role="status">
                 <CalendarDays />
@@ -800,17 +920,67 @@ export default function Portal() {
                 )}
               </div>
             )}
-            {section === "news" && news}
+            {!localOnly &&
+              (tone !== "all" ||
+                (section === "news" && (!!topic || impact !== "all"))) && (
+                <div className="active-filters">
+                  {tone !== "all" && (
+                    <Button onClick={() => preference.update("all")}>
+                      শুধু {label[tone]} খবর
+                      <X />
+                    </Button>
+                  )}
+                  {section === "news" && topic && (
+                    <Button onClick={() => setTopic("")}>
+                      {topic}
+                      <X />
+                    </Button>
+                  )}
+                  {section === "news" && impact !== "all" && (
+                    <Button onClick={() => setImpact("all")}>
+                      {label[impact]}
+                      <X />
+                    </Button>
+                  )}
+                </div>
+              )}
+            {section === "news" &&
+              log &&
+              (mapOpen ? (
+                news
+              ) : (
+                <FrontPage
+                  key={[day, scope, tone, topic, impact, focusId].join("/")}
+                  log={log}
+                  impact={impact}
+                  topic={topic}
+                  focusId={focusId}
+                  topics={topics}
+                  filter={applyFilter}
+                  canFilterImpact={tone === "all"}
+                  reset={() => {
+                    if (!topic && impact === "all") {
+                      if (tone !== "all") preference.update("all");
+                      else region("all");
+                    }
+                    setTopic("");
+                    setImpact("all");
+                  }}
+                  showLinks={() => navigate("links")}
+                  showAnalysis={() => navigate("report")}
+                />
+              ))}
             {section === "links" && log && (
               <Links
-                key={day}
+                key={[day, scope, tone].join("/")}
+                filtered={tone !== "all"}
                 log={log}
                 publisher={publisher}
                 change={setPublisher}
               />
             )}
             {section === "markets" && log && (
-              <Markets log={log} city={city} setCity={setCity} />
+              <Markets log={log} market={market} setCity={setCity} />
             )}
             {section === "weather" && log && (
               <section className="weather-tools">
@@ -824,6 +994,7 @@ export default function Portal() {
                   />
                 </div>
                 <p className="heat-caption">
+                  বাংলাদেশের{" "}
                   {bn(log.weather.filter((w) => w[metric] !== null).length)}টি
                   স্থানের মডেলভিত্তিক হিসাব। মধ্যবর্তী এলাকার রং আনুমানিক।
                 </p>
@@ -868,10 +1039,16 @@ export default function Portal() {
             )}
             {section === "report" && (
               <>
+                <Button
+                  className="return-overview"
+                  onClick={() => navigate("news")}
+                >
+                  <ArrowLeft /> এক নজরে ফিরুন
+                </Button>
                 {log && (
                   <>
                     <div className="headline-row">
-                      <h1>দিনের বিশ্লেষণ</h1>
+                      <h1>প্রভাব ও সূত্র</h1>
                       <span>
                         {world
                           ? "বিশ্ব"
@@ -881,6 +1058,7 @@ export default function Portal() {
                       </span>
                     </div>
                     <ImpactChart
+                      key={[day, scope, tone].join("/")}
                       events={visible}
                       day={day}
                       links={log.articleLinks ?? []}
@@ -893,6 +1071,7 @@ export default function Portal() {
                         }}
                         select={(id) => {
                           navigate("news");
+                          setMapOpen(true);
                           setScope("bd");
                           setChoice({
                             type: id === "national" ? "national" : "division",
@@ -925,21 +1104,8 @@ export default function Portal() {
                 />
               </>
             )}
-            {session && permitted && (
-              <Collapsible className="operator">
-                <CollapsibleTrigger>অপারেটরের কাজ</CollapsibleTrigger>
-                <CollapsibleContent forceMount>
-                  <RunPanel
-                    key={day}
-                    day={day}
-                    token={session.access_token}
-                    done={reloadDay}
-                  />
-                </CollapsibleContent>
-              </Collapsible>
-            )}
           </TabsContent>
-          {log && (
+          {log && (section !== "news" || mapOpen) && (
             <footer className="edition-status">
               <span className="stage">
                 <i />
@@ -961,12 +1127,19 @@ export default function Portal() {
         {mapOpen && (
           <section
             ref={mapCard}
+            data-lenis-prevent=""
             className="map-card"
             aria-label="ইন্টার‍্যাক্টিভ ম্যাপ"
           >
             <div className="mapbar">
               {!localOnly ? (
-                mapSwitch
+                <strong>
+                  {world
+                    ? "আন্তর্জাতিক"
+                    : scope === "all"
+                      ? "দেশ ও বিশ্ব"
+                      : "বাংলাদেশ"}
+                </strong>
               ) : (
                 <strong>
                   {section === "markets"
@@ -975,7 +1148,7 @@ export default function Portal() {
                 </strong>
               )}
               <div className="map-actions">
-                {!world && section !== "markets" && (
+                {!worldMap && section !== "markets" && (
                   <Button
                     title="ছবি শেয়ার"
                     aria-label="ছবি শেয়ার"
@@ -1010,16 +1183,23 @@ export default function Portal() {
             </div>
             {activeGeo ? (
               <MapView
-                key={[world, reset].join("/")}
+                key={[worldMap, reset].join("/")}
                 geo={activeGeo}
-                world={world}
+                world={worldMap}
                 mode={mode}
                 metric={metric}
-                log={log ? { ...log, events } : null}
+                log={log ? { ...log, events: mapEvents } : null}
                 choose={choose}
-                market={section === "markets" ? city : undefined}
+                market={section === "markets" ? market.city : undefined}
                 station={station}
-                highlight={highlight.length ? highlight : locationIds}
+                highlight={
+                  worldMap &&
+                  highlight.some((id) => areas.some((a) => a.id === id))
+                    ? ["BD"]
+                    : highlight.length
+                      ? highlight
+                      : locationIds
+                }
               />
             ) : (
               <p className="map-loading">{mapError || "মানচিত্র লোড হচ্ছে…"}</p>
@@ -1033,7 +1213,7 @@ export default function Portal() {
               {mapLegend}
               <div className="credit">
                 <a href="/map-attribution.txt" target="_blank" rel="noreferrer">
-                  {world ? "Natural Earth" : "BBS / OCHA · geoBoundaries"}
+                  {worldMap ? "Natural Earth" : "BBS / OCHA · geoBoundaries"}
                 </a>
                 {section === "weather" && (
                   <a

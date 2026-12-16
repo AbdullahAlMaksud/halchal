@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import "leaflet/dist/leaflet.css";
 import "react-day-picker/style.css";
-import "@fontsource-variable/noto-sans-bengali";
 import "./theme.css";
 import "./styles.css";
 import "./archive.css";
 import "./components.css";
+import "./newsroom.css";
+import "./dashboard.css";
+import "./preferences.css";
+import "./masthead.css";
+import "./scrollbars.css";
 const title = "হালচাল - দেশ ও বিশ্বের দৈনিক আর্কাইভ";
 const description =
   "তারিখ ধরে দেশ ও বিশ্বের সংবাদ, বাজারদর, ঘটনার প্রভাব ও আবহাওয়ার প্রকাশিত দৈনিক আর্কাইভ।";

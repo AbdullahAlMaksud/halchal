@@ -1,0 +1,341 @@
+:root,
+[data-palette="red"] {
+  --brand: #cf1928;
+  --bright: #ff7880;
+}
+[data-palette="crimson"] {
+  --brand: #991321;
+  --bright: #ff929b;
+}
+[data-palette="gray"] {
+  --brand: #595959;
+  --bright: #ccc;
+}
+[data-palette="black"] {
+  --brand: #151515;
+  --bright: #fff;
+}
+:root {
+  --rose: var(--brand);
+  --tint: color-mix(in srgb, var(--rose) 7%, var(--paper));
+  --surface: #fff;
+  --paper: #fff;
+  --ink: #161616;
+  --accent: #252525;
+  --muted: #606060;
+  --soft: #f5f5f5;
+  --border: #e2e2e2;
+  --panel-shadow: 0 2px 8px #00000008, 0 6px 28px #0000000a;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #101010;
+  --paper: #191919;
+  --soft: #272727;
+  --border: #393939;
+  --panel-shadow: 0 4px 18px #0003;
+  --ink: #f4f4f4;
+  --muted: #bdbdbd;
+  --accent: #e0e0e0;
+  --rose: var(--bright);
+  --positive: #4bd7a9;
+  --negative: #ff808b;
+  --violet: #bb9bff;
+  --other: #637992;
+}
+html[data-size="small"] {
+  font-size: 90%;
+}
+html[data-size="large"] {
+  font-size: 112.5%;
+}
+html[data-size="largest"] {
+  font-size: 125%;
+}
+html[data-font="noto"] {
+  --display: var(--noto);
+}
+html[data-font="purno"] {
+  --ui: var(--purno);
+  --display: var(--purno);
+}
+body,
+input,
+textarea,
+select,
+button,
+.leaflet-container,
+.leaflet-tooltip,
+.leaflet-popup-content,
+.recharts-wrapper,
+.recharts-wrapper text,
+svg text,
+.rdp-root {
+  font-family: var(--ui);
+}
+h1,
+h2,
+.brand,
+.brief li,
+.report-dialog li > button {
+  font-family: var(--display);
+}
+.brand {
+  letter-spacing: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+.reading,
+.desk,
+.picker[data-slot],
+.reader-dialog[data-slot],
+[data-slot="select-content"],
+[data-slot="select-trigger"],
+[data-slot="input"],
+[data-slot="button"][data-variant="outline"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+body,
+.workspace {
+  background: var(--surface);
+}
+.desk:not(.with-map) .reading {
+  position: relative;
+  isolation: isolate;
+}
+.desk:not(.with-map) .reading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/signal.svg") repeat;
+  opacity: 0.09;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk:not(.with-map) .reading::before {
+    animation: signal-pulse 8s ease-in-out infinite alternate;
+  }
+}
+@keyframes signal-pulse {
+  from {
+    opacity: 0.06;
+  }
+  to {
+    opacity: 0.14;
+  }
+}
+.front .topic-options button,
+.edition-status,
+.tally,
+.kicker,
+.deck,
+.impact-badge[data-slot] {
+  color: var(--muted);
+}
+.navigation button[data-state="active"],
+.feature .topic {
+  color: var(--rose);
+}
+.preferences-dialog .pref > div,
+[data-slot="select-item"][data-highlighted],
+.quiet,
+.notice {
+  background: var(--soft);
+  color: var(--ink);
+}
+.reader-dialog button[aria-pressed="true"],
+.filter-dialog .chips button[data-state="on"],
+.active-filters button[data-slot],
+.filter-control[data-filtered="true"] {
+  color: var(--rose);
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--rose) 42%, transparent);
+}
+.brand .brand-mark {
+  background: var(--brand);
+  color: #fff;
+}
+.preferences-dialog[data-slot] {
+  width: min(570px, calc(100vw - 22px));
+  gap: 15px;
+  padding: 24px;
+}
+.preferences-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: -24px;
+  margin-top: -12px;
+  padding: 12px 0 6px;
+  background: var(--paper);
+  z-index: 1;
+  border-bottom: 1px solid var(--border);
+}
+.preferences-dialog .pref {
+  display: grid;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.pref legend {
+  font-size: 0.91rem;
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+.pref > div {
+  display: flex;
+  min-width: 0;
+  gap: 3px;
+  padding: 4px;
+}
+.preferences-dialog .pref button {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: center;
+  border: 1px solid transparent;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 3px;
+  min-height: 37px;
+  color: var(--muted);
+}
+.pref button:hover {
+  color: var(--ink);
+}
+.preferences-dialog .pref button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--rose);
+  border-color: var(--border);
+  box-shadow: 0 2px 4px #0000000c;
+  font-weight: 650;
+}
+.pref i {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  border-radius: 50%;
+  color: white;
+  flex-shrink: 0;
+}
+.pref i svg.lucide {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+.pref.font button:nth-child(2) {
+  font-family: var(--noto);
+}
+.pref.font button:nth-child(3) {
+  font-family: var(--purno);
+}
+.preferences-dialog h3 {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+.preferences-dialog .reset-reader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--rose);
+  font-size: 0.9rem;
+  padding: 5px;
+}
+html[data-theme="dark"]
+  :is(
+    .chips button[data-state="on"],
+    .chart-modes button[data-state="on"],
+    .archive-section > button,
+    .manual-run button,
+    .operator form button,
+    .filter-dialog footer button:last-child,
+    .front .topic-options button[aria-pressed="true"],
+    .front .topic-options button:hover,
+    .rdp-selected .rdp-day_button,
+    [data-slot="checkbox"][data-state="checked"]
+  ) {
+  color: var(--paper);
+}
+html[data-theme="dark"]
+  :is(
+    .mapbar > strong,
+    .map-actions,
+    .legend,
+    .market-key,
+    .weather-scale,
+    .map-zoom,
+    .map-zoom button,
+    .tally button b,
+    .price-note,
+    .leaflet-tooltip,
+    .toast
+  ) {
+  background: var(--soft);
+  color: var(--ink);
+  border-color: var(--border);
+}
+html[data-theme="dark"] .map-card .atlas-map {
+  background: #292929;
+}
+html[data-theme="dark"] .credit a {
+  color: var(--ink);
+  text-shadow: none;
+}
+html[data-theme="dark"] .tally strong {
+  color: var(--ink);
+}
+html[data-theme="dark"] .impact-line path.recharts-line-curve {
+  stroke: var(--rose);
+}
+html[data-theme="dark"] [data-slot="dialog-overlay"] {
+  background: #000000a8;
+}
+@media (max-width: 1270px) {
+  html[data-size="largest"] .navigation,
+  html[data-size="large"] .navigation {
+    gap: 8px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1110px) {
+  html:is([data-size="large"], [data-size="largest"]) .navigation svg {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .preferences-dialog[data-slot] {
+    padding: 17px;
+    gap: 12px;
+  }
+  .preferences-dialog header {
+    top: -17px;
+  }
+  .preferences-dialog .tone > div {
+    flex-direction: column;
+  }
+  .preferences-dialog .pref button {
+    font-size: 0.83rem;
+    flex-wrap: wrap;
+  }
+  .preferences-dialog .palette button {
+    flex-direction: column;
+  }
+  html:is([data-size="large"], [data-size="largest"]) .navigation button {
+    font-size: min(0.8rem, 3.4vw);
+  }
+  html:is([data-size="large"], [data-size="largest"]) .breakdown {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  html:is([data-size="large"], [data-size="largest"]) .spark {
+    display: none;
+  }
+}

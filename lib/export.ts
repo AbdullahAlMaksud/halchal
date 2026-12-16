@@ -48,9 +48,7 @@ export async function exportImage(
   ) => {
     ctx.fillStyle = color;
     ctx.font =
-      "600 " +
-      size +
-      'px "Purno","Noto Serif Bengali","Inter Atlas",sans-serif';
+      "600 " + size + "px " + getComputedStyle(document.body).fontFamily;
     ctx.fillText(s, x, y);
   };
   const logo = new Image();

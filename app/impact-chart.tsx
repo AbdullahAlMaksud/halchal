@@ -36,7 +36,9 @@ export default function ImpactChart({
   links: NonNullable<Log["articleLinks"]>;
   day: string;
 }) {
-  const [view, setView] = useState("links");
+  const [view, setView] = useState(
+    links.length || !events.length ? "links" : "events",
+  );
   const articles = view === "links";
   const data = articles ? links : events;
   const totals = impacts.map((k) => ({
@@ -74,7 +76,7 @@ export default function ImpactChart({
       </ToggleGroup>
       <p>
         {articles
-          ? "সব অঞ্চল · " + bn(links.length) + "টি সংবাদ লিংক"
+          ? bn(links.length) + "টি সংবাদ লিংক"
           : bn(events.length) +
             "টি যাচাইকৃত ঘটনা" +
             (average

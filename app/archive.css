@@ -1,5 +1,5 @@
 .headline-row h1 {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 750;
 }
 .area-select [data-slot="select-trigger"] {
@@ -7,13 +7,14 @@
   padding-inline: 8px;
 }
 .tally {
+  flex-wrap: wrap;
   gap: 13px;
-  color: #58554f;
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 0.875rem;
   margin-top: 6px;
 }
 .tally strong {
-  color: #172d27;
+  color: var(--ink);
 }
 .tally button,
 .clear,
@@ -22,11 +23,11 @@
 .empty button {
   padding: 0;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 0.875rem;
   gap: 5px;
 }
 .tally button b {
-  background: #e9f4ef;
+  background: var(--soft);
   border-radius: 0;
   padding: 0 6px;
 }
@@ -46,7 +47,7 @@
   border-bottom: 1px solid var(--border);
 }
 .chips button {
-  font-size: 13px;
+  font-size: 0.8125rem;
   gap: 5px;
   border-radius: 0;
   padding: 5px 10px;
@@ -76,13 +77,13 @@
   color: var(--accent);
 }
 .empty h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .quiet,
 .notice {
-  font-size: 13px;
-  background: #f1f6f4;
-  color: #455952;
+  font-size: 0.8125rem;
+  background: var(--soft);
+  color: var(--muted);
   padding: 12px 14px;
   margin-top: 16px;
   border-radius: 0;
@@ -91,17 +92,17 @@
   gap: 9px;
 }
 .quiet svg {
-  color: #17765e;
+  color: var(--rose);
 }
 .quiet button {
   margin-left: auto;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .recent {
   margin-top: 22px;
 }
 .recent h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .recent small,
 .recent a,
@@ -125,13 +126,13 @@
 .report-link a,
 .market-news,
 .story-title {
-  font: 700 19px/1.5 var(--serif);
+  font: 700 1.1875rem/1.5 var(--display);
   color: var(--ink);
 }
 .recent small,
 .story small,
 .report-link small {
-  font: 450 13px/1.6 var(--ui);
+  font: 450 0.8125rem/1.6 var(--ui);
   color: var(--muted);
 }
 .recent a small {
@@ -150,7 +151,7 @@
   margin: 8px 0;
 }
 .story:first-child .story-title {
-  font-size: 23px;
+  font-size: 1.4375rem;
 }
 .story:hover .story-title,
 .recent a:hover,
@@ -164,16 +165,16 @@
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  color: #58554f;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 
 .kicker strong {
-  color: #903b21;
+  color: var(--rose);
 }
 .deck {
-  font-size: 15px;
-  color: #494743;
+  font-size: 0.9375rem;
+  color: var(--muted);
   line-height: 1.72;
 }
 .story small {
@@ -195,7 +196,7 @@
   border-radius: 0;
   margin-top: 10px;
   padding: 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .evidence a {
   margin-top: 6px;
@@ -205,13 +206,13 @@
 }
 .evidence h3 {
   margin: 12px 0;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .archive-section > p,
 .panel p,
 .meta p,
 .heat-caption {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
   margin: 8px 0 14px;
 }
@@ -223,7 +224,7 @@
   gap: 10px;
   flex-wrap: wrap;
   align-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .refine input[type="search"] {
   flex: 1 1 150px;
@@ -237,10 +238,10 @@
 .report-link a {
   margin-top: 6px;
   text-decoration: none;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .report-link .backlink {
-  font: 500 14px var(--ui);
+  font: 500 0.875rem var(--ui);
   color: var(--accent);
 }
 .archive-section > button,
@@ -272,10 +273,10 @@
   text-align: right;
 }
 .price-list a {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .market-news {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .weather-cards,
 .publishers {
@@ -297,7 +298,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 .station svg,
@@ -305,7 +306,7 @@
   color: var(--accent);
 }
 .station strong {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .station small {
   grid-column: 1/-1;
@@ -315,7 +316,7 @@
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 10px 0;
 }
 .graph-key i {
@@ -333,7 +334,7 @@
 .graph-track {
   display: flex;
   height: 12px;
-  background: #f2f4f2;
+  background: var(--soft);
   border-radius: 0;
   overflow: hidden;
 }
@@ -354,14 +355,14 @@
 .day-graph h2,
 .meta h2,
 .source-header h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 [data-slot="collapsible-trigger"]:not(.story-trigger) {
   color: var(--accent);
   font-weight: 600;
 }
 .score-guide {
-  font-size: 14px;
+  font-size: 0.875rem;
   margin-bottom: 12px;
 }
 .publishers > li {
@@ -375,7 +376,7 @@
 }
 .source-meta,
 .source-header > span {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .operator form {
@@ -394,7 +395,7 @@
     align-items: start;
   }
   .desk:not(.with-map) .story-title {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 }
 @media (max-width: 1150px) {
@@ -403,19 +404,19 @@
   }
   .chips button {
     padding: 5px 8px;
-    font-size: 12.5px;
+    font-size: 0.78125rem;
   }
 }
 @media (max-width: 460px) {
   .chips button {
     padding: 5px 7px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .headline-row h1 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .story:first-child .story-title {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .quiet {
     flex-wrap: wrap;
@@ -444,7 +445,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-block: 10px;
 }
 .city-prices span {
@@ -461,17 +462,17 @@
 }
 .market-source {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   margin: 10px 0 0;
 }
 #markets .price-note {
-  background: var(--paper);
+  background: var(--soft);
   border-left: 2px solid var(--rose);
   padding: 7px 10px;
 }
 .price-list .variety {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-top: 2px;
 }
 .price-list li div {
@@ -483,10 +484,76 @@
 }
 @media (max-width: 420px) {
   .price-list li {
-    font-size: 14px;
+    font-size: 0.875rem;
     padding-inline: 0;
   }
   .price-list li div {
     flex-shrink: 1;
   }
+}
+.return-overview[data-slot] {
+  color: var(--rose);
+  margin-bottom: 12px;
+  padding-left: 0;
+}
+.archive-section {
+  min-width: 0;
+  padding: clamp(12px, 1.7vw, 24px);
+  box-shadow: var(--panel-shadow);
+  background: var(--paper);
+}
+.rate-date,
+.rate-origin,
+.price-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-block: 10px;
+}
+.rate-date strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.price-note button {
+  color: var(--rose);
+}
+.archive-section .price-list + h3 {
+  margin-top: 24px;
+}
+.archive-section header h2 {
+  padding-left: 12px;
+  border-left: 4px solid var(--rose);
+  font-size: 1.5rem;
+}
+.archive-section header b,
+.price-list strong,
+.report-link a:hover {
+  color: var(--rose);
+}
+.archive-section .chips {
+  padding-top: 4px;
+  border: none;
+}
+.archive-section .refine {
+  padding: 12px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.archive-section .price-list {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.archive-section .price-list li {
+  min-height: 68px;
+}
+.archive-section .price-list li:hover {
+  background: var(--soft);
+}
+@media (min-width: 901px) {
+  .desk:not(.with-map) .archive-section .price-list {
+    align-items: stretch;
+  }
+}
+.with-map .archive-section {
+  padding: 0;
+  box-shadow: none;
 }
